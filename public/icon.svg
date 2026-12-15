@@ -3,7 +3,7 @@
  <linearGradient id="green" x2="1" y2="1"><stop stop-color="#788b32"/><stop offset="1" stop-color="#243b18"/></linearGradient>
  <linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#f2bd35"/><stop offset="1" stop-color="#bd7908"/></linearGradient>
  <linearGradient id="leaf" x2=".2" y2="1"><stop stop-color="#9abd13"/><stop offset="1" stop-color="#294b0d"/></linearGradient>
- <clipPath id="round"><rect x="10" y="10" width="492" height="492" rx="118"/></clipPath>
+ <clipPath id="round"><circle cx="256" cy="256" r="256"/></clipPath>
 </defs>
 <g clip-path="url(#round)">
  <rect width="512" height="512" fill="url(#green)"/>
