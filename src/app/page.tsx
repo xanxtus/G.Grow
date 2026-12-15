@@ -3,13 +3,26 @@
 import { useState } from "react";
 import { Sprout, Bell, Menu, Home as HomeIcon, Newspaper, CalendarDays, UserRound, Search, Filter, ChevronRight, ArrowRight, Tractor, Leaf, HandCoins, Wheat, Check, Mail, Phone, User, Bookmark, Clock3, X } from "lucide-react";
 
-type Screen = "home" | "funding" | "news" | "register";
+type Screen = "home" | "funding" | "news" | "register" | "contact";
 const opportunities = [
   { title: "Mezőgazdasági beruházások támogatása", desc: "Eszközbeszerzés, gépfejlesztés és telephelyfejlesztés.", tag: "Aktuális", date: "Tájékoztató jellegű" },
   { title: "Energiahatékonysági fejlesztések gazdaságoknak", desc: "Megújuló energia, korszerűsítés és energiaköltség-csökkentés.", tag: "Hamarosan", date: "Figyelje a hivatalos felhívást" },
   { title: "Fiatal gazdák induló támogatása", desc: "Információk a fiatal mezőgazdasági termelők lehetőségeiről.", tag: "Információ", date: "Részletek hamarosan" }
 ];
 const topics = ["Növénytermesztés", "Állattenyésztés", "Kertészet", "Szőlészet", "Ökológiai gazdálkodás", "Beruházások"];
+const contacts = [
+  { name: "Keresztesi Gábor", role: "Vezető pályázatíró", phone: "+36204864421", email: "palyazat@gazdagrow.hu" },
+  { name: "Bakos Gyula Máté", role: "Vezető mezőgazdasági szaktanácsadó", phone: "+36207700257", email: "szaktan@gazdagrow.hu" },
+  { name: "Balogh Evelin", role: "Növényvédelmi szakirányító, növényorvos", phone: "+36203192904", email: "novenyvedelem@gazdagrow.hu" },
+  { name: "Lehoczki Áron", role: "Szaktanácsadó, növényorvos, pályázatíró", phone: "+36204048703", email: "tamogatas@gazdagrow.hu" }
+];
+const articles = [
+  { category: "Mezőgazdasági szaktanácsadás", title: "Új szabályok a Natura 2000 gyepek kaszálására – 2027-től változik a bejelentés és a kaszálatlan terület szabálya", date: "2026. október 6.", url: "https://gazdagrow.hu/" },
+  { category: "Mezőgazdasági szaktanácsadás", title: "Hármas mentesség: Hogyan és miért fontos igazolni?", date: "2026. október 6.", url: "https://gazdagrow.hu/" },
+  { category: "Mezőgazdasági pályázatok", title: "Megnyertük a pályázatot – de a munka csak most kezdődik", date: "2026. október 6.", url: "https://gazdagrow.hu/2026/10/06/megnyertuk-a-palyazatot-de-a-munka-csak-most-kezdodik/" },
+  { category: "Mezőgazdasági pályázatok", title: "Bezárult a nagy pályázati hullám – milyen agrártámogatási lehetőségek maradtak 2026 őszére?", date: "2026. szeptember 11.", url: "https://gazdagrow.hu/2026/09/11/bezarult-a-nagy-palyazati-hullam-milyen-agrartamogatasi-lehetosegek-maradtak-2026-oszere/" },
+  { category: "Növényvédelem", title: "Őszi növényvédelmi körkép 2026: mire figyeljünk a száraz, meleg időjárásban?", date: "2026. október 6.", url: "https://gazdagrow.hu/hirek/" }
+];
 
 export default function Home() {
   const [screen, setScreen] = useState<Screen>("home");
@@ -30,7 +43,7 @@ export default function Home() {
       <button className="plain-icon notification" aria-label="Értesítések"><Bell/><i/></button>
     </header>
 
-    {menuOpen && <div className="drawer">{([["home","Kezdőlap"],["funding","Pályázatok"],["news","Agrárhírek és határidők"],["register","Regisztráció"]] as [Screen,string][]).map(([id,label])=><button key={id} onClick={()=>go(id)}>{label}<ChevronRight size={17}/></button>)}</div>}
+    {menuOpen && <div className="drawer">{([["home","Kezdőlap"],["funding","Pályázatok"],["news","Agrárhírek és határidők"],["contact","Kapcsolat"],["register","Regisztráció"]] as [Screen,string][]).map(([id,label])=><button key={id} onClick={()=>go(id)}>{label}<ChevronRight size={17}/></button>)}</div>}
 
     {screen === "home" && <section className="screen home-screen">
       <div className="hero-copy"><span className="eyebrow">GAZDÁLKODÓKNAK, A JÖVŐÉRT</span><h1>A fejlődés lehetősége <em>itt kezdődik.</em></h1><p>Naprakész pályázati információk, mezőgazdasági hírek és fontos határidők.</p></div>
@@ -40,7 +53,7 @@ export default function Home() {
         <button onClick={()=>go("funding")}><HandCoins/><b>Pályázatok</b><small>Támogatások, lehetőségek</small></button>
         <button onClick={()=>go("news")}><Newspaper/><b>Agrárhírek</b><small>Szakmai hírek, változások</small></button>
         <button onClick={()=>go("news")}><CalendarDays/><b>Határidők</b><small>Fontos dátumok</small></button>
-        <button onClick={()=>go("register")}><UserRound/><b>Szakmai segítség</b><small>Kapcsolatfelvétel</small></button>
+        <button onClick={()=>go("contact")}><UserRound/><b>Szakmai segítség</b><small>Munkatársaink, elérhetőségek</small></button>
       </div>
       <div className="welcome-note"><Leaf size={18}/><span>Hiteles szakmai tájékoztatás<br/><b>mezőgazdasági szereplőknek</b></span></div>
     </section>}
@@ -55,10 +68,17 @@ export default function Home() {
 
     {screen === "news" && <section className="screen">
       <span className="eyebrow">NAPRAKÉSZ INFORMÁCIÓK</span><h1 className="page-title">Agrárhírek</h1><p className="intro">Friss mezőgazdasági hírek, jogszabályváltozások és szakmai információk.</p>
-      <article className="feature-news"><div className="seedling-photo"><Sprout size={60}/></div><span className="tag green">Szakmai tájékoztató</span><h3>Változások és újdonságok a mezőgazdaságban</h3><p>Közérthető összefoglalók a gazdálkodókat érintő információkról. Kövesse a hivatalos tájékoztatókat.</p><button className="detail-link" onClick={()=>go("register")}>További információ <ChevronRight size={16}/></button></article>
+      <div className="article-list">{articles.map(article=><article className="feature-news" key={article.title}><span className="tag green">{article.category}</span><h3>{article.title}</h3><p><Clock3 size={14}/> {article.date}</p><a className="detail-link" href={article.url} target="_blank" rel="noreferrer">Eredeti cikk megnyitása <ArrowRight size={16}/></a></article>)}</div><a className="detail-link" href="https://gazdagrow.hu/hirek/" target="_blank" rel="noreferrer">Összes GazdaGrow-hír <ChevronRight size={16}/></a>
       <div className="deadline-heading"><CalendarDays size={25}/><h2>Közelgő határidők</h2></div>
       <div className="deadline-list"><div className="deadline"><b className="date-box">FIGYELJE<br/>A DÁTUMOT</b><span><strong>Mezőgazdasági beruházások</strong><small>Határidő: a hivatalos pályázati felhívás szerint</small></span><Bell size={19}/></div><div className="deadline"><b className="date-box">AKTUÁLIS<br/>INFORMÁCIÓ</b><span><strong>Egységes kérelem</strong><small>Tájékozódjon a beadási időszakról</small></span><Bell size={19}/></div><div className="deadline"><b className="date-box">KÖVESSE<br/>A HÍREKET</b><span><strong>AKG és ÖKO támogatások</strong><small>Figyelje a hivatalos módosításokat</small></span><Bell size={19}/></div></div>
       <p className="disclaimer">A határidők itt egyelőre mintatartalmak. Éles használat előtt hivatalos dátumokkal kell feltölteni őket.</p>
+    </section>}
+
+    {screen === "contact" && <section className="screen">
+      <span className="eyebrow">KAPCSOLAT</span><h1 className="page-title">Munkatársaink</h1>
+      <p className="intro">Keresse közvetlenül a GazdaGrow megfelelő szakemberét.</p>
+      <div className="contact-list">{contacts.map(person=><article className="opportunity" key={person.email}><div className="opportunity-art"><UserRound size={32}/></div><div className="opportunity-content"><h3>{person.name}</h3><p>{person.role}</p><a className="detail-link" href={`tel:${person.phone}`}><Phone size={15}/> {person.phone}</a><a className="detail-link" href={`mailto:${person.email}`}><Mail size={15}/> {person.email}</a></div></article>)}</div>
+      <article className="feature-news"><h3>GazdaGrow központ</h3><p>3074 Sámsonháza, Rákóczi út 4.</p><a className="detail-link" href="tel:+36203436851"><Phone size={15}/> +36 20 343 6851</a><a className="detail-link" href="mailto:szaktan@gazdagrow.hu"><Mail size={15}/> szaktan@gazdagrow.hu</a><a className="detail-link" href="https://gazdagrow.hu/kapcsolat/" target="_blank" rel="noreferrer">Kapcsolati oldal megnyitása <ArrowRight size={16}/></a></article>
     </section>}
 
     {screen === "register" && <section className="screen register-screen">
