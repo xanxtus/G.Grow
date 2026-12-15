@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sprout, Bell, Menu, Home as HomeIcon, Newspaper, CalendarDays, UserRound, Search, Filter, ChevronRight, ArrowRight, Tractor, Leaf, HandCoins, Wheat, Check, Mail, Phone, User, Bookmark, Clock3, X } from "lucide-react";
 
 type Screen = "home" | "funding" | "news" | "register" | "contact";
@@ -31,6 +31,36 @@ export default function Home() {
   const [selectedTopics, setSelectedTopics] = useState<string[]>(["Növénytermesztés"]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
+  const [newsArticles, setNewsArticles] = useState(articles);
+  const [newsStatus, setNewsStatus] = useState<"loading" | "live" | "fallback">("loading");
+
+  useEffect(() => {
+    let active = true;
+    const loadNews = async () => {
+      try {
+        const response = await fetch("https://gazdagrow.hu/wp-json/wp/v2/posts?per_page=20&_embed");
+        if (!response.ok) throw new Error("News feed unavailable");
+        const posts = await response.json();
+        if (!Array.isArray(posts)) throw new Error("Invalid news feed");
+        const clean = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#8217;/g, "’").replace(/&#8211;/g, "–").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+        const liveArticles = posts.map((post: any) => {
+          const terms = post?._embedded?.["wp:term"]?.flat?.() ?? [];
+          return {
+            category: terms.find((term: any) => term?.taxonomy === "category")?.name ?? "GazdaGrow-hír",
+            title: clean(post?.title?.rendered ?? "Cím nélküli hír"),
+            date: post?.date ? new Date(post.date).toLocaleDateString("hu-HU", { year: "numeric", month: "long", day: "numeric" }) : "",
+            url: post?.link ?? "https://gazdagrow.hu/hirek/",
+            image: post?._embedded?.["wp:featuredmedia"]?.[0]?.source_url ?? "",
+            excerpt: clean(post?.excerpt?.rendered ?? "")
+          };
+        }).filter((post: any) => post.title && post.url);
+        if (active && liveArticles.length) { setNewsArticles(liveArticles); setNewsStatus("live"); }
+        else if (active) setNewsStatus("fallback");
+      } catch { if (active) setNewsStatus("fallback"); }
+    };
+    loadNews();
+    return () => { active = false; };
+  }, []);
 
   const go = (next: Screen) => { setScreen(next); setMenuOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const toggleTopic = (topic: string) => setSelectedTopics(current => current.includes(topic) ? current.filter(x => x !== topic) : [...current, topic]);
@@ -68,7 +98,7 @@ export default function Home() {
 
     {screen === "news" && <section className="screen">
       <span className="eyebrow">NAPRAKÉSZ INFORMÁCIÓK</span><h1 className="page-title">Agrárhírek</h1><p className="intro">Friss mezőgazdasági hírek, jogszabályváltozások és szakmai információk.</p>
-      <div className="article-list">{articles.map(article=><article className="feature-news" key={article.title}><span className="tag green">{article.category}</span><h3>{article.title}</h3><p><Clock3 size={14}/> {article.date}</p><a className="detail-link" href={article.url} target="_blank" rel="noreferrer">Eredeti cikk megnyitása <ArrowRight size={16}/></a></article>)}</div><a className="detail-link" href="https://gazdagrow.hu/hirek/" target="_blank" rel="noreferrer">Összes GazdaGrow-hír <ChevronRight size={16}/></a>
+      <p className="intro">{newsStatus === "live" ? "A honlap legfrissebb hírei – automatikusan frissülő tartalom." : newsStatus === "loading" ? "Hírek betöltése a GazdaGrow honlapjáról…" : "A honlapi hírcsatorna jelenleg nem érhető el; a korábban beépített hírek láthatók."}</p><div className="article-list">{newsArticles.map((article: any)=><article className="feature-news" key={article.url + article.title}>{article.image && <img src={article.image} alt="" style={{ width: "100%", borderRadius: 12, marginBottom: 12, objectFit: "cover", maxHeight: 190 }} />}<span className="tag green">{article.category}</span><h3>{article.title}</h3><p><Clock3 size={14}/> {article.date}</p>{article.excerpt && <p>{article.excerpt}</p>}<a className="detail-link" href={article.url} target="_blank" rel="noreferrer">Eredeti cikk megnyitása <ArrowRight size={16}/></a></article>)}</div><a className="detail-link" href="https://gazdagrow.hu/hirek/" target="_blank" rel="noreferrer">Összes GazdaGrow-hír <ChevronRight size={16}/></a>
       <div className="deadline-heading"><CalendarDays size={25}/><h2>Közelgő határidők</h2></div>
       <div className="deadline-list"><div className="deadline"><b className="date-box">FIGYELJE<br/>A DÁTUMOT</b><span><strong>Mezőgazdasági beruházások</strong><small>Határidő: a hivatalos pályázati felhívás szerint</small></span><Bell size={19}/></div><div className="deadline"><b className="date-box">AKTUÁLIS<br/>INFORMÁCIÓ</b><span><strong>Egységes kérelem</strong><small>Tájékozódjon a beadási időszakról</small></span><Bell size={19}/></div><div className="deadline"><b className="date-box">KÖVESSE<br/>A HÍREKET</b><span><strong>AKG és ÖKO támogatások</strong><small>Figyelje a hivatalos módosításokat</small></span><Bell size={19}/></div></div>
       <p className="disclaimer">A határidők itt egyelőre mintatartalmak. Éles használat előtt hivatalos dátumokkal kell feltölteni őket.</p>
