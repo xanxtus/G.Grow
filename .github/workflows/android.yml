@@ -38,22 +38,22 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Generate native Android launcher icons
+      - name: Generate native Android launcher icons from the approved artwork
         run: |
           sudo apt-get update
-          sudo apt-get install -y librsvg2-bin
+          sudo apt-get install -y imagemagick
           RES=android/app/src/main/res
-          mkdir -p "$RES/drawable-nodpi" "$RES/mipmap-mdpi" "$RES/mipmap-hdpi" "$RES/mipmap-xhdpi" "$RES/mipmap-xxhdpi" "$RES/mipmap-xxxhdpi" "$RES/mipmap-anydpi-v26" "$RES/values"
-          # Legacy launcher icons for all Android density buckets.
+          mkdir -p "$RES/mipmap-mdpi" "$RES/mipmap-hdpi" "$RES/mipmap-xhdpi" "$RES/mipmap-xxhdpi" "$RES/mipmap-xxxhdpi" "$RES/mipmap-anydpi-v26" "$RES/drawable-nodpi" "$RES/values"
+          # The exact approved GazdaGrow image is committed in the repository.
           for spec in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
             set -- $spec
             density=$1
             size=$2
-            rsvg-convert -w "$size" -h "$size" public/icon.svg -o "$RES/mipmap-$density/ic_launcher.png"
-            rsvg-convert -w "$size" -h "$size" public/icon.svg -o "$RES/mipmap-$density/ic_launcher_round.png"
+            convert public/gazdagrow-launcher.jpg -resize "${size}x${size}!" "$RES/mipmap-$density/ic_launcher.png"
+            cp "$RES/mipmap-$density/ic_launcher.png" "$RES/mipmap-$density/ic_launcher_round.png"
           done
-          # Adaptive icon foreground and background (Android 8+).
-          rsvg-convert -w 432 -h 432 public/icon.svg -o "$RES/drawable-nodpi/ic_launcher_foreground.png"
+          # Adaptive icon: preserve the complete artwork inside Android's safe area.
+          convert -size 432x432 xc:'#304817' public/gazdagrow-launcher.jpg -resize 340x340 -gravity center -composite "$RES/drawable-nodpi/ic_launcher_foreground.png"
           cat > "$RES/mipmap-anydpi-v26/ic_launcher.xml" <<'EOF'
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
             <background android:drawable="@color/ic_launcher_background"/>
@@ -64,20 +64,18 @@ jobs:
           cat > "$RES/values/ic_launcher_background.xml" <<'EOF'
           <resources><color name="ic_launcher_background">#304817</color></resources>
           EOF
-          # Explicitly point the installed Android app at the generated launcher resources.
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p = Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text()
-          import re
-          s, n1 = re.subn(r'android:icon="[^"]+"', 'android:icon="@mipmap/ic_launcher"', s, count=1)
+          s = re.sub(r'android:icon="[^"]+"', 'android:icon="@mipmap/ic_launcher"', s, count=1)
           if 'android:icon=' not in s:
               s = s.replace('<application', '<application android:icon="@mipmap/ic_launcher"', 1)
-          s, n2 = re.subn(r'android:roundIcon="[^"]+"', 'android:roundIcon="@mipmap/ic_launcher_round"', s, count=1)
+          s = re.sub(r'android:roundIcon="[^"]+"', 'android:roundIcon="@mipmap/ic_launcher_round"', s, count=1)
           if 'android:roundIcon=' not in s:
               s = s.replace('<application', '<application android:roundIcon="@mipmap/ic_launcher_round"', 1)
           p.write_text(s)
-          print("Configured GazdaGrow launcher icon resources in AndroidManifest.xml")
           PY
 
       - name: Build debug APK
