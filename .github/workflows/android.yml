@@ -48,17 +48,14 @@ jobs:
           test -s "$SOURCE"
           RES="android/app/src/main/res"
           mkdir -p "$RES/mipmap-mdpi" "$RES/mipmap-hdpi" "$RES/mipmap-xhdpi" "$RES/mipmap-xxhdpi" "$RES/mipmap-xxxhdpi"
-          # Remove adaptive XML resources so Android cannot fall back to the
-          # generated template/robot icon if an adaptive layer is not resolved.
           rm -rf "$RES/mipmap-anydpi-v26"
           rm -f "$RES/drawable-nodpi/ic_launcher_foreground.png" "$RES/values/ic_launcher_background.xml"
           python3 - <<'PY'
-          from PIL import Image, ImageFile, ImageOps
+          from PIL import Image, ImageFile
           from pathlib import Path
           ImageFile.LOAD_TRUNCATED_IMAGES = True
           source = Image.open("public/gazdagrow-launcher.jpg").convert("RGB")
           source.load()
-          # Fit the supplied complete artwork into a square without cropping.
           side = max(source.size)
           canvas = Image.new("RGB", (side, side), "#304817")
           canvas.paste(source, ((side-source.width)//2, (side-source.height)//2))
@@ -81,7 +78,7 @@ jobs:
           if 'android:roundIcon=' not in s:
               s = s.replace('<application', '<application android:roundIcon="@mipmap/ic_launcher_round"', 1)
           p.write_text(s)
-          assert '@mipmap/ic_launcher' in s, "Manifest launcher icon reference missing"
+          assert '@mipmap/ic_launcher' in s
           print("Launcher icon manifest references verified.")
           PY
 
@@ -95,8 +92,16 @@ jobs:
           set -euo pipefail
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt" dump badging "$APK" | grep -E "application-label|application-icon"
-          unzip -l "$APK" | grep -E 'res/mipmap-(mdpi|hdpi|xhdpi|xxhdpi|xxxhdpi)/ic_launcher(_round)?\.png'
+          AAPT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          echo "$BADGING" | grep '^application:'
+          echo "$BADGING" | grep '^application-icon-'
+          echo "$BADGING" | grep -q '^application-icon-160:'
+          echo "$BADGING" | grep -q '^application-icon-240:'
+          echo "$BADGING" | grep -q '^application-icon-320:'
+          echo "$BADGING" | grep -q '^application-icon-480:'
+          echo "$BADGING" | grep -q '^application-icon-640:'
+          echo "APK contains registered launcher icon resources for all densities."
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
