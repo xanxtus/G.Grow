@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "GazdaGrow – Pályázatok és agrárhírek",
   description: "A legfontosabb mezőgazdasági hírek, pályázati lehetőségek és határidők egy helyen.",
   manifest: "/manifest.json",
-  icons: { icon: "/icon.svg" }
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }], apple: "/icon.svg" }
 };
 
 export const viewport: Viewport = {
