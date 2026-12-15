@@ -49,10 +49,14 @@ jobs:
           RES="android/app/src/main/res"
           mkdir -p "$RES/mipmap-mdpi" "$RES/mipmap-hdpi" "$RES/mipmap-xhdpi" "$RES/mipmap-xxhdpi" "$RES/mipmap-xxxhdpi" "$RES/mipmap-anydpi-v26" "$RES/drawable-nodpi" "$RES/values"
           python3 - <<'PY'
-          from PIL import Image
+          from PIL import Image, ImageFile
           from pathlib import Path
 
+          # The committed launcher JPEG has a truncated trailing stream; Pillow can
+          # still decode its complete visible image data. Re-encode generated PNGs.
+          ImageFile.LOAD_TRUNCATED_IMAGES = True
           source = Image.open("public/gazdagrow-launcher.jpg").convert("RGB")
+          source.load()
           sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
           root = Path("android/app/src/main/res")
           for density, size in sizes.items():
@@ -60,7 +64,7 @@ jobs:
               for name in ("ic_launcher.png", "ic_launcher_round.png"):
                   icon.save(root / f"mipmap-{density}" / name, optimize=True)
 
-          # Keep the full approved artwork inside Android's adaptive-icon safe zone.
+          # Preserve the complete artwork inside the adaptive-icon safe zone.
           canvas = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
           artwork = source.convert("RGBA")
           artwork.thumbnail((288, 288), Image.Resampling.LANCZOS)
