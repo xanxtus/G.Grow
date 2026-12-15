@@ -38,22 +38,26 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Generate native Android launcher icons from the approved artwork
+      - name: Generate native Android launcher icons from the approved GazdaGrow artwork
         run: |
+          set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y imagemagick
+          SOURCE="public/gazdagrow-launcher.jpg"
+          test -s "$SOURCE"
+          identify "$SOURCE"
           RES=android/app/src/main/res
           mkdir -p "$RES/mipmap-mdpi" "$RES/mipmap-hdpi" "$RES/mipmap-xhdpi" "$RES/mipmap-xxhdpi" "$RES/mipmap-xxxhdpi" "$RES/mipmap-anydpi-v26" "$RES/drawable-nodpi" "$RES/values"
-          # The exact approved GazdaGrow image is committed in the repository.
+          # Legacy launcher icons: all densities use the approved square artwork.
           for spec in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
             set -- $spec
             density=$1
             size=$2
-            convert public/gazdagrow-launcher.jpg -resize "${size}x${size}!" "$RES/mipmap-$density/ic_launcher.png"
+            convert "$SOURCE" -resize "${size}x${size}!" "$RES/mipmap-$density/ic_launcher.png"
             cp "$RES/mipmap-$density/ic_launcher.png" "$RES/mipmap-$density/ic_launcher_round.png"
           done
-          # Adaptive icon: preserve the complete artwork inside Android's safe area.
-          convert -size 432x432 xc:'#304817' public/gazdagrow-launcher.jpg -resize 340x340 -gravity center -composite "$RES/drawable-nodpi/ic_launcher_foreground.png"
+          # Adaptive icon: inset the complete artwork so Android's circular/squircle masks do not crop the logo.
+          convert -size 432x432 xc:'#304817' "$SOURCE" -resize 320x320 -gravity center -composite "$RES/drawable-nodpi/ic_launcher_foreground.png"
           cat > "$RES/mipmap-anydpi-v26/ic_launcher.xml" <<'EOF'
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
             <background android:drawable="@color/ic_launcher_background"/>
