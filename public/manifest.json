@@ -1,0 +1,10 @@
+{
+  "name": "GazdaGrow – Mezőgazdasági információk",
+  "short_name": "GazdaGrow",
+  "description": "Pályázati lehetőségek és agrárhírek egy helyen.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f6f0",
+  "theme_color": "#3a3f25",
+  "lang": "hu"
+}
