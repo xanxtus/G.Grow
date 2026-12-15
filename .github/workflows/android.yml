@@ -35,6 +35,30 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Add Maven Central fallback repositories
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("android")
+          files = [root / "build.gradle", root / "settings.gradle"]
+          for path in files:
+              if not path.exists():
+                  continue
+              source = path.read_text()
+              mirror = 'maven { url "https://maven.aliyun.com/repository/central" }'
+              if mirror in source:
+                  continue
+              # Add an alternate Central mirror to every repository block.
+              source, count = re.subn(r'(repositories\\s*\\{)', r'\\1\\n        ' + mirror, source)
+              if count == 0:
+                  print(f"No repositories block found in {path}; leaving unchanged.")
+              else:
+                  path.write_text(source)
+                  print(f"Added Maven fallback to {path} ({count} block(s)).")
+          PY
+
       - name: Sync Capacitor
         run: npx cap sync android
 
