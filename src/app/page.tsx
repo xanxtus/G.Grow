@@ -60,7 +60,7 @@ export default function Home() {
     };
     loadNews();
     return () => { active = false; };
-  }, []);
+  }, [screen]);
 
   const go = (next: Screen) => { setScreen(next); setMenuOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const toggleTopic = (topic: string) => setSelectedTopics(current => current.includes(topic) ? current.filter(x => x !== topic) : [...current, topic]);
