@@ -38,6 +38,9 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Install image tooling
+        run: python3 -m pip install --user Pillow
+
       - name: Generate native launcher icons
         run: |
           set -euo pipefail
@@ -57,8 +60,7 @@ jobs:
               for name in ("ic_launcher.png", "ic_launcher_round.png"):
                   icon.save(root / f"mipmap-{density}" / name, optimize=True)
 
-          # Android adaptive icon foreground: preserve the entire supplied artwork
-          # inside the 2/3 safe zone, on transparency, to prevent launcher masking.
+          # Keep the full approved artwork inside Android's adaptive-icon safe zone.
           canvas = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
           artwork = source.convert("RGBA")
           artwork.thumbnail((288, 288), Image.Resampling.LANCZOS)
