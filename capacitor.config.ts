@@ -4,7 +4,6 @@ const config: CapacitorConfig = {
   appId: "hu.gazdagrow.app",
   appName: "GazdaGrow",
   webDir: "out",
-  bundledWebRuntime: false,
   server: { androidScheme: "https" }
 };
 
