@@ -76,7 +76,7 @@ export default function Home() {
     </section>}
 
     <nav className="bottom-nav">
-      <button className={screen==="home"?"nav-item active":"nav-item"} onClick={()=>go("home")}><Home/><span>Kezdőlap</span></button>
+      <button className={screen==="home"?"nav-item active":"nav-item"} onClick={()=>go("home")}><HomeIcon/><span>Kezdőlap</span></button>
       <button className={screen==="funding"?"nav-item active":"nav-item"} onClick={()=>go("funding")}><Newspaper/><span>Pályázatok</span></button>
       <button className={screen==="news"?"nav-item active":"nav-item"} onClick={()=>go("news")}><Mail/><span>Hírek</span></button>
       <button className={screen==="news"?"nav-item":"nav-item"} onClick={()=>go("news")}><CalendarDays/><span>Határidők</span></button>
