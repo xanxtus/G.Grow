@@ -39,30 +39,33 @@ jobs:
         run: npx cap sync android
 
       - name: Install image tooling
-        run: python3 -m pip install --user Pillow
+        run: python3 -m pip install --user Pillow CairoSVG
 
       - name: Generate Android launcher icons
         run: |
           set -euo pipefail
-          SOURCE="public/gazdagrow-launcher.jpg"
+          SOURCE="public/icon.svg"
           test -s "$SOURCE"
           RES="android/app/src/main/res"
           mkdir -p "$RES/mipmap-mdpi" "$RES/mipmap-hdpi" "$RES/mipmap-xhdpi" "$RES/mipmap-xxhdpi" "$RES/mipmap-xxxhdpi"
           rm -rf "$RES/mipmap-anydpi-v26"
           rm -f "$RES/drawable-nodpi/ic_launcher_foreground.png" "$RES/values/ic_launcher_background.xml"
           python3 - <<'PY'
-          from PIL import Image, ImageFile
+          import cairosvg
+          from PIL import Image
+          from io import BytesIO
           from pathlib import Path
-          ImageFile.LOAD_TRUNCATED_IMAGES = True
-          source = Image.open("public/gazdagrow-launcher.jpg").convert("RGB")
-          source.load()
-          side = max(source.size)
-          canvas = Image.new("RGB", (side, side), "#304817")
-          canvas.paste(source, ((side-source.width)//2, (side-source.height)//2))
+          svg = Path("public/icon.svg").read_bytes()
+          rendered = cairosvg.svg2png(bytestring=svg, output_width=512, output_height=512)
+          logo = Image.open(BytesIO(rendered)).convert("RGBA")
+          # Keep the complete vector logo comfortably inside the launcher mask.
+          logo.thumbnail((420, 420), Image.Resampling.LANCZOS)
+          canvas = Image.new("RGBA", (512, 512), "#304817")
+          canvas.alpha_composite(logo, ((512-logo.width)//2, (512-logo.height)//2))
           sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
           root = Path("android/app/src/main/res")
           for density, size in sizes.items():
-              icon = canvas.resize((size, size), Image.Resampling.LANCZOS)
+              icon = canvas.resize((size, size), Image.Resampling.LANCZOS).convert("RGB")
               for name in ("ic_launcher.png", "ic_launcher_round.png"):
                   icon.save(root / f"mipmap-{density}" / name, optimize=True)
           PY
