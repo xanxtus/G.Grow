@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Sprout, Bell, Menu, Home as HomeIcon, Newspaper, CalendarDays, UserRound, Search, Filter, ChevronRight, ArrowRight, Tractor, Leaf, HandCoins, Wheat, Check, Mail, Phone, User, Bookmark, Clock3, X } from "lucide-react";
+import { enableGazdaGrowPush } from "../lib/push-notifications";
 
 type Screen = "home" | "funding" | "news" | "register" | "contact";
 const opportunities = [
@@ -33,6 +34,16 @@ export default function Home() {
   const [saved, setSaved] = useState<string[]>([]);
   const [newsArticles, setNewsArticles] = useState(articles);
   const [newsStatus, setNewsStatus] = useState<"loading" | "live" | "fallback">("loading");
+  const [pushStatus, setPushStatus] = useState("");
+  const [pushBusy, setPushBusy] = useState(false);
+
+  const turnOnNotifications = async () => {
+    if (pushBusy) return;
+    setPushBusy(true);
+    try { await enableGazdaGrowPush(setPushStatus); }
+    catch { setPushStatus("Az értesítések beállítása nem sikerült. A Firebase-kapcsolat még konfigurálásra szorul."); }
+    finally { setPushBusy(false); }
+  };
 
   useEffect(() => {
     let active = true;
@@ -70,8 +81,10 @@ export default function Home() {
     <header className="app-header">
       <button className="plain-icon" aria-label="Menü" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
       <button className="app-brand" onClick={() => go("home")}><span className="brand-emblem"><Wheat size={25}/></span><span><b>Gazda<span>Grow</span></b><small>Gondolkodunk a jövőben.</small></span></button>
-      <button className="plain-icon notification" aria-label="Értesítések"><Bell/><i/></button>
+      <button className="plain-icon notification" aria-label="Értesítések bekapcsolása" onClick={turnOnNotifications} disabled={pushBusy}><Bell/><i/></button>
     </header>
+
+    {pushStatus && <div role="status" style={{ margin: "8px 16px", padding: "10px 12px", borderRadius: 10, background: "#f4edda", color: "#46512d", fontSize: 12 }}>{pushStatus}</div>}
 
     {menuOpen && <div className="drawer">{([["home","Kezdőlap"],["funding","Pályázatok"],["news","Agrárhírek és határidők"],["contact","Kapcsolat"],["register","Regisztráció"]] as [Screen,string][]).map(([id,label])=><button key={id} onClick={()=>go(id)}>{label}<ChevronRight size={17}/></button>)}</div>}
 
