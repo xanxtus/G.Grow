@@ -59,7 +59,7 @@ jobs:
           rendered = cairosvg.svg2png(bytestring=svg, output_width=512, output_height=512)
           logo = Image.open(BytesIO(rendered)).convert("RGBA")
           # Keep the complete vector logo comfortably inside the launcher mask.
-          logo.thumbnail((420, 420), Image.Resampling.LANCZOS)
+          logo.thumbnail((480, 480), Image.Resampling.LANCZOS)
           canvas = Image.new("RGBA", (512, 512), "#304817")
           canvas.alpha_composite(logo, ((512-logo.width)//2, (512-logo.height)//2))
           sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
