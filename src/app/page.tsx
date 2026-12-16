@@ -18,13 +18,13 @@ function extractLiveDeadlines(post: any): LiveDeadline[] {
   const text = raw.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#8211;/g, "–").replace(/&#8217;/g, "’").replace(/\s+/g, " ");
   const matches: { year:number; month:number; day:number; index:number }[] = [];
   const patterns = [
-    /(20\\d{2})\\.\\s*(\\d{1,2})\\.\\s*(\\d{1,2})\\.?/g,
-    /(20\\d{2})\\.\\s*(január|február|március|április|május|június|július|augusztus|szeptember|október|november|december)\\s+(\\d{1,2})\\.?/gi
+    /(20\d{2})\\.\s*(\d{1,2})\\.\s*(\d{1,2})\\.?/g,
+    /(20\d{2})\\.\s*(január|február|március|április|május|június|július|augusztus|szeptember|október|november|december)\s+(\d{1,2})\\.?/gi
   ];
   for (const re of patterns) {
     for (const m of text.matchAll(re)) {
       const year = Number(m[1]);
-      const month = /^\\d+$/.test(m[2]) ? Number(m[2]) : monthNumbers[m[2].toLocaleLowerCase("hu-HU")];
+      const month = /^\d+$/.test(m[2]) ? Number(m[2]) : monthNumbers[m[2].toLocaleLowerCase("hu-HU")];
       const day = Number(m[3]);
       const date = new Date(Date.UTC(year, month - 1, day));
       if (date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day) matches.push({ year, month, day, index: m.index ?? 0 });
@@ -36,7 +36,7 @@ function extractLiveDeadlines(post: any): LiveDeadline[] {
   const terms = post?._embedded?.["wp:term"]?.flat?.() ?? [];
   const category = terms.find((term:any)=>term?.taxonomy==="category")?.name ?? "GazdaGrow";
   const url = post?.link ?? "https://gazdagrow.hu/hirek/";
-  const excerpt = String(post?.excerpt?.rendered ?? "").replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim();
+  const excerpt = String(post?.excerpt?.rendered ?? "").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
   return unique.map(m => {
     const date = new Date(m.year, m.month - 1, m.day);
     return { id: `${post?.id ?? title}-${m.year}-${m.month}-${m.day}`, title, date: date.toLocaleDateString("hu-HU",{year:"numeric",month:"long",day:"numeric"}), timestamp: date.getTime(), category, url, excerpt };
