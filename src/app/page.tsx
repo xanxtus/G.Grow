@@ -36,13 +36,35 @@ export default function Home() {
   const [newsStatus, setNewsStatus] = useState<"loading" | "live" | "fallback">("loading");
   const [pushStatus, setPushStatus] = useState("");
   const [pushBusy, setPushBusy] = useState(false);
+  const [notificationSettingsOpen, setNotificationSettingsOpen] = useState(false);
+  const [notificationPrefs, setNotificationPrefs] = useState({ enabled: false, news: true, funding: true, deadlines: true });
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("gazdagrow-notification-preferences");
+      if (stored) setNotificationPrefs(current => ({ ...current, ...JSON.parse(stored) }));
+    } catch {}
+  }, []);
+
+  const saveNotificationPrefs = (next: typeof notificationPrefs) => {
+    setNotificationPrefs(next);
+    try { localStorage.setItem("gazdagrow-notification-preferences", JSON.stringify(next)); } catch {}
+  };
 
   const turnOnNotifications = async () => {
     if (pushBusy) return;
     setPushBusy(true);
-    try { await enableGazdaGrowPush(setPushStatus); }
-    catch { setPushStatus("Az értesítések beállítása nem sikerült. A Firebase-kapcsolat még konfigurálásra szorul."); }
-    finally { setPushBusy(false); }
+    try {
+      await enableGazdaGrowPush(setPushStatus);
+      saveNotificationPrefs({ ...notificationPrefs, enabled: true });
+    } catch {
+      setPushStatus("Az értesítések engedélyezése nem sikerült. Ellenőrizze a telefon beállításait.");
+      saveNotificationPrefs({ ...notificationPrefs, enabled: false });
+    } finally { setPushBusy(false); }
+  };
+
+  const toggleNotificationCategory = (key: "news" | "funding" | "deadlines") => {
+    saveNotificationPrefs({ ...notificationPrefs, [key]: !notificationPrefs[key] });
   };
 
   useEffect(() => {
@@ -81,8 +103,18 @@ export default function Home() {
     <header className="app-header">
       <button className="plain-icon" aria-label="Menü" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
       <button className="app-brand" onClick={() => go("home")}><span className="brand-emblem"><Wheat size={25}/></span><span><b>Gazda<span>Grow</span></b><small>Gondolkodunk a jövőben.</small></span></button>
-      <button className="plain-icon notification" aria-label="Értesítések bekapcsolása" onClick={turnOnNotifications} disabled={pushBusy}><Bell/><i/></button>
+      <button className="plain-icon notification" aria-label="Értesítési beállítások" onClick={() => setNotificationSettingsOpen(value => !value)}><Bell/><i style={{ background: notificationPrefs.enabled ? "#6d8b3c" : "#c68c18" }}/></button>
     </header>
+
+    {notificationSettingsOpen && <section className="notification-panel" aria-label="Értesítési beállítások">
+      <div className="notification-panel-heading"><div><strong>Értesítési beállítások</strong><small>Döntse el, miről szeretne értesítést kapni.</small></div><button className="notification-close" onClick={() => setNotificationSettingsOpen(false)} aria-label="Bezárás"><X size={19}/></button></div>
+      <label className="notification-option master"><span><b>Telefonos értesítések</b><small>{notificationPrefs.enabled ? "Bekapcsolva" : "Kikapcsolva"}</small></span><input type="checkbox" checked={notificationPrefs.enabled} disabled={pushBusy} onChange={event => event.target.checked ? turnOnNotifications() : saveNotificationPrefs({ ...notificationPrefs, enabled: false })}/></label>
+      <div className="notification-subtitle">Milyen témákról értesüljön?</div>
+      <label className="notification-option"><span>Új agrárhírek</span><input type="checkbox" checked={notificationPrefs.news} onChange={() => toggleNotificationCategory("news")}/></label>
+      <label className="notification-option"><span>Új pályázatok</span><input type="checkbox" checked={notificationPrefs.funding} onChange={() => toggleNotificationCategory("funding")}/></label>
+      <label className="notification-option"><span>Fontos határidők</span><input type="checkbox" checked={notificationPrefs.deadlines} onChange={() => toggleNotificationCategory("deadlines")}/></label>
+      <p className="notification-note">A beállításokat ezen a készüléken mentjük. A témánkénti értesítésküldés a háttérrendszer elkészülte után lesz teljesen aktív.</p>
+    </section>}
 
     {pushStatus && <div role="status" style={{ margin: "8px 16px", padding: "10px 12px", borderRadius: 10, background: "#f4edda", color: "#46512d", fontSize: 12 }}>{pushStatus}</div>}
 
