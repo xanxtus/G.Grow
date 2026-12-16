@@ -16,7 +16,7 @@
     "@capacitor/core": "^7.4.3",
     "@capacitor/android": "^7.4.3",
     "@capacitor-firebase/messaging": "^7.5.0",
-    "firebase": "^12.6.0"
+    "firebase": "^11.2.0"
   },
   "devDependencies": {
     "@types/node": "^22.13.4",
