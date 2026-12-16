@@ -73,7 +73,7 @@ if (known.length === 0) {
       topic,
       notification: { title: "Új GazdaGrow-cikk", body: title },
       data: { title, url, category: topic },
-      android: { priority: "high", notification: { channelId: "gazdagrow_news", clickAction: "FCM_PLUGIN_ACTIVITY" } }
+      android: { priority: "high" }
     });
     console.log(`Sent ${messageId} to ${topic}: ${title} — ${url}`);
     knownSet.add(idFor(item));
