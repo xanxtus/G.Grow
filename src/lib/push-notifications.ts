@@ -1,53 +1,65 @@
 import { Capacitor } from "@capacitor/core";
-import { PushNotifications } from "@capacitor/push-notifications";
+import { FirebaseMessaging } from "@capacitor-firebase/messaging";
 
-export type PushSetupResult = "permission-denied" | "web-only" | "registered" | "server-not-configured";
+export type NotificationPreferences = {
+  enabled: boolean;
+  news: boolean;
+  funding: boolean;
+  deadlines: boolean;
+};
 
-export async function enableGazdaGrowPush(
+const TOPICS = {
+  news: "gazdagrow_news",
+  funding: "gazdagrow_funding",
+  deadlines: "gazdagrow_deadlines"
+} as const;
+
+export async function syncGazdaGrowPush(
+  preferences: NotificationPreferences,
   onStatus: (message: string) => void
-): Promise<PushSetupResult> {
+): Promise<void> {
   if (!Capacitor.isNativePlatform()) {
-    onStatus("A telefonos push értesítés az Android alkalmazásban érhető el.");
-    return "web-only";
+    onStatus("A telefonos push értesítések az Android alkalmazásban érhetők el.");
+    return;
   }
 
-  let permission = await PushNotifications.checkPermissions();
+  const supported = await FirebaseMessaging.isSupported();
+  if (!supported.isSupported) {
+    throw new Error("A telefon nem támogatja a Firebase üzenetküldést.");
+  }
+
+  if (!preferences.enabled) {
+    await Promise.all(Object.values(TOPICS).map(topic =>
+      FirebaseMessaging.unsubscribeFromTopic({ topic })
+    ));
+    onStatus("A GazdaGrow telefonos értesítései ki vannak kapcsolva ezen a készüléken.");
+    return;
+  }
+
+  let permission = await FirebaseMessaging.checkPermissions();
   if (permission.receive !== "granted") {
-    permission = await PushNotifications.requestPermissions();
+    permission = await FirebaseMessaging.requestPermissions();
   }
   if (permission.receive !== "granted") {
     onStatus("Az értesítési engedélyt nem adtad meg. A telefon beállításaiban később engedélyezheted.");
-    return "permission-denied";
+    return;
   }
 
-  await PushNotifications.addListener("registration", async ({ value: token }) => {
-    const endpoint = process.env.NEXT_PUBLIC_PUSH_REGISTER_URL;
-    if (!endpoint) {
-      onStatus("Az értesítési engedély aktív, de a szerverkapcsolat még nincs beállítva.");
-      return;
-    }
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, platform: "android", app: "gazdagrow" })
-      });
-      if (!response.ok) throw new Error("Token registration failed");
-      onStatus("Sikeresen feliratkoztál a GazdaGrow értesítéseire.");
-    } catch {
-      onStatus("A telefon engedélyezte az értesítéseket, de a feliratkozás mentése nem sikerült.");
-    }
-  });
+  await FirebaseMessaging.getToken();
+  for (const [key, topic] of Object.entries(TOPICS) as Array<[keyof typeof TOPICS, string]>) {
+    if (preferences[key]) await FirebaseMessaging.subscribeToTopic({ topic });
+    else await FirebaseMessaging.unsubscribeFromTopic({ topic });
+  }
+  onStatus("Az értesítések beállításai szinkronizálva vannak a Firebase rendszerével.");
+}
 
-  await PushNotifications.addListener("registrationError", () => {
-    onStatus("Nem sikerült regisztrálni a telefonos értesítéseket. Ellenőrizd a Firebase beállításokat.");
+export async function addGazdaGrowNotificationListener(
+  onNotification: (message: string) => void
+): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  await FirebaseMessaging.addListener("notificationReceived", event => {
+    onNotification(event.notification?.title
+      ? `Új GazdaGrow értesítés: ${event.notification.title}`
+      : "Új GazdaGrow értesítés érkezett.");
   });
-
-  await PushNotifications.addListener("pushNotificationReceived", notification => {
-    onStatus(notification.title ? `Új GazdaGrow értesítés: ${notification.title}` : "Új GazdaGrow értesítés érkezett.");
-  });
-
-  await PushNotifications.register();
-  onStatus("Értesítési engedély megadva. A telefon regisztrációja folyamatban van.");
-  return "registered";
 }
