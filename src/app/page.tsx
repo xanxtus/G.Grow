@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Sprout, Bell, Menu, Home as HomeIcon, Newspaper, CalendarDays, UserRound, Search, Filter, ChevronRight, ArrowRight, Tractor, Leaf, HandCoins, Wheat, Check, Mail, Phone, User, Bookmark, Clock3, X } from "lucide-react";
 import { addGazdaGrowNotificationListener, syncGazdaGrowPush, type NotificationPreferences } from "../lib/push-notifications";
 
-type Screen = "home" | "funding" | "news" | "register" | "contact";
+type Screen = "home" | "funding" | "news" | "deadlines" | "register" | "contact";
 const opportunities = [
   { title: "Mezőgazdasági beruházások támogatása", desc: "Eszközbeszerzés, gépfejlesztés és telephelyfejlesztés.", tag: "Aktuális", date: "Tájékoztató jellegű" },
   { title: "Energiahatékonysági fejlesztések gazdaságoknak", desc: "Megújuló energia, korszerűsítés és energiaköltség-csökkentés.", tag: "Hamarosan", date: "Figyelje a hivatalos felhívást" },
@@ -130,7 +130,7 @@ export default function Home() {
 
     {pushStatus && <div role="status" style={{ margin: "8px 16px", padding: "10px 12px", borderRadius: 10, background: "#f4edda", color: "#46512d", fontSize: 12 }}>{pushStatus}</div>}
 
-    {menuOpen && <div className="drawer">{([["home","Kezdőlap"],["funding","Pályázatok"],["news","Agrárhírek és határidők"],["contact","Kapcsolat"],["register","Regisztráció"]] as [Screen,string][]).map(([id,label])=><button key={id} onClick={()=>go(id)}>{label}<ChevronRight size={17}/></button>)}</div>}
+    {menuOpen && <div className="drawer">{([["home","Kezdőlap"],["funding","Pályázatok"],["news","Agrárhírek"],["deadlines","Határidők"],["contact","Kapcsolat"],["register","Regisztráció"]] as [Screen,string][]).map(([id,label])=><button key={id} onClick={()=>go(id)}>{label}<ChevronRight size={17}/></button>)}</div>}
 
     {screen === "home" && <section className="screen home-screen">
       <div className="hero-copy"><span className="eyebrow">GAZDÁLKODÓKNAK, A JÖVŐÉRT</span><h1>A fejlődés lehetősége <em>itt kezdődik.</em></h1><p>Naprakész pályázati információk, mezőgazdasági hírek és fontos határidők.</p></div>
@@ -139,7 +139,7 @@ export default function Home() {
       <div className="quick-grid">
         <button onClick={()=>go("funding")}><HandCoins/><b>Pályázatok</b><small>Támogatások, lehetőségek</small></button>
         <button onClick={()=>go("news")}><Newspaper/><b>Agrárhírek</b><small>Szakmai hírek, változások</small></button>
-        <button onClick={()=>go("news")}><CalendarDays/><b>Határidők</b><small>Fontos dátumok</small></button>
+        <button onClick={()=>go("deadlines")}><CalendarDays/><b>Határidők</b><small>Fontos dátumok</small></button>
         <button onClick={()=>go("contact")}><UserRound/><b>Szakmai segítség</b><small>Munkatársaink, elérhetőségek</small></button>
       </div>
       <div className="welcome-note"><Leaf size={18}/><span>Hiteles szakmai tájékoztatás<br/><b>mezőgazdasági szereplőknek</b></span></div>
@@ -159,6 +159,19 @@ export default function Home() {
       <div className="deadline-heading"><CalendarDays size={25}/><h2>Közelgő határidők</h2></div>
       <div className="deadline-list"><div className="deadline"><b className="date-box">FIGYELJE<br/>A DÁTUMOT</b><span><strong>Mezőgazdasági beruházások</strong><small>Határidő: a hivatalos pályázati felhívás szerint</small></span><Bell size={19}/></div><div className="deadline"><b className="date-box">AKTUÁLIS<br/>INFORMÁCIÓ</b><span><strong>Egységes kérelem</strong><small>Tájékozódjon a beadási időszakról</small></span><Bell size={19}/></div><div className="deadline"><b className="date-box">KÖVESSE<br/>A HÍREKET</b><span><strong>AKG és ÖKO támogatások</strong><small>Figyelje a hivatalos módosításokat</small></span><Bell size={19}/></div></div>
       <p className="disclaimer">A határidők itt egyelőre mintatartalmak. Éles használat előtt hivatalos dátumokkal kell feltölteni őket.</p>
+    </section>}
+
+    {screen === "deadlines" && <section className="screen">
+      <span className="eyebrow">FONTOS DÁTUMOK</span><h1 className="page-title">Pályázati <em>határidők</em></h1>
+      <p className="intro">A mezőgazdasági támogatásokhoz kapcsolódó fontos beadási időszakok és változások.</p>
+      <div className="deadline-heading"><CalendarDays size={25}/><h2>Kiemelt figyelmet igénylő területek</h2></div>
+      <div className="deadline-list">
+        <div className="deadline"><b className="date-box">FIGYELJE<br/>A DÁTUMOT</b><span><strong>Mezőgazdasági beruházások</strong><small>A beadási határidő az aktuális hivatalos pályázati felhívás szerint érvényes.</small></span><Bell size={19}/></div>
+        <div className="deadline"><b className="date-box">AKTUÁLIS<br/>INFORMÁCIÓ</b><span><strong>Egységes kérelem</strong><small>A beadási időszakról és módosításokról tájékozódjon a hivatalos közleményekből.</small></span><Bell size={19}/></div>
+        <div className="deadline"><b className="date-box">KÖVESSE<br/>A HÍREKET</b><span><strong>AKG és ÖKO támogatások</strong><small>Figyelje a hivatalos felhívásokat és az esetleges határidő-módosításokat.</small></span><Bell size={19}/></div>
+      </div>
+      <p className="disclaimer">Fontos: ezek jelenleg tájékoztató kategóriák, nem konkrét, ellenőrzött beadási dátumok. A pontos határidőket mindig az illetékes hivatal aktuális felhívása határozza meg.</p>
+      <a className="detail-link" href="https://gazdagrow.hu/hirek/" target="_blank" rel="noreferrer">GazdaGrow hírek és frissítések <ArrowRight size={16}/></a>
     </section>}
 
     {screen === "contact" && <section className="screen">
@@ -186,7 +199,7 @@ export default function Home() {
       <button className={screen==="home"?"nav-item active":"nav-item"} onClick={()=>go("home")}><HomeIcon/><span>Kezdőlap</span></button>
       <button className={screen==="funding"?"nav-item active":"nav-item"} onClick={()=>go("funding")}><Newspaper/><span>Pályázatok</span></button>
       <button className={screen==="news"?"nav-item active":"nav-item"} onClick={()=>go("news")}><Mail/><span>Hírek</span></button>
-      <button className={screen==="news"?"nav-item":"nav-item"} onClick={()=>go("news")}><CalendarDays/><span>Határidők</span></button>
+      <button className={screen==="deadlines"?"nav-item active":"nav-item"} onClick={()=>go("deadlines")}><CalendarDays/><span>Határidők</span></button>
       <button className={screen==="register"?"nav-item active":"nav-item"} onClick={()=>go("register")}><UserRound/><span>Profil</span></button>
     </nav>
   </main>;
