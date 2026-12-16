@@ -11,6 +11,38 @@ const opportunities = [
   { title: "Fiatal gazdák induló támogatása", desc: "Információk a fiatal mezőgazdasági termelők lehetőségeiről.", tag: "Információ", date: "Részletek hamarosan" }
 ];
 const topics = ["Növénytermesztés", "Állattenyésztés", "Kertészet", "Szőlészet", "Ökológiai gazdálkodás", "Beruházások"];
+type LiveDeadline = { id: string; title: string; date: string; timestamp: number; category: string; url: string; excerpt: string };
+const monthNumbers: Record<string, number> = { január:1, február:2, március:3, április:4, május:5, június:6, július:7, augusztus:8, szeptember:9, október:10, november:11, december:12 };
+function extractLiveDeadlines(post: any): LiveDeadline[] {
+  const raw = [post?.title?.rendered, post?.content?.rendered, post?.excerpt?.rendered].filter(Boolean).join(" ");
+  const text = raw.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#8211;/g, "–").replace(/&#8217;/g, "’").replace(/\s+/g, " ");
+  const matches: { year:number; month:number; day:number; index:number }[] = [];
+  const patterns = [
+    /(20\\d{2})\\.\\s*(\\d{1,2})\\.\\s*(\\d{1,2})\\.?/g,
+    /(20\\d{2})\\.\\s*(január|február|március|április|május|június|július|augusztus|szeptember|október|november|december)\\s+(\\d{1,2})\\.?/gi
+  ];
+  for (const re of patterns) {
+    for (const m of text.matchAll(re)) {
+      const year = Number(m[1]);
+      const month = /^\\d+$/.test(m[2]) ? Number(m[2]) : monthNumbers[m[2].toLocaleLowerCase("hu-HU")];
+      const day = Number(m[3]);
+      const date = new Date(Date.UTC(year, month - 1, day));
+      if (date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day) matches.push({ year, month, day, index: m.index ?? 0 });
+    }
+  }
+  const unique = [...new Map(matches.map(m => [`${m.year}-${m.month}-${m.day}`, m])).values()].sort((a,b)=>a.index-b.index);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const title = String(post?.title?.rendered ?? "GazdaGrow pályázati információ").replace(/<[^>]*>/g, "").trim();
+  const terms = post?._embedded?.["wp:term"]?.flat?.() ?? [];
+  const category = terms.find((term:any)=>term?.taxonomy==="category")?.name ?? "GazdaGrow";
+  const url = post?.link ?? "https://gazdagrow.hu/hirek/";
+  const excerpt = String(post?.excerpt?.rendered ?? "").replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim();
+  return unique.map(m => {
+    const date = new Date(m.year, m.month - 1, m.day);
+    return { id: `${post?.id ?? title}-${m.year}-${m.month}-${m.day}`, title, date: date.toLocaleDateString("hu-HU",{year:"numeric",month:"long",day:"numeric"}), timestamp: date.getTime(), category, url, excerpt };
+  }).filter(item => item.timestamp >= today.getTime());
+}
+
 const contacts = [
   { name: "Keresztesi Gábor", role: "Vezető pályázatíró", phone: "+36204864421", email: "palyazat@gazdagrow.hu" },
   { name: "Bakos Gyula Máté", role: "Vezető mezőgazdasági szaktanácsadó", phone: "+36207700257", email: "szaktan@gazdagrow.hu" },
@@ -34,6 +66,8 @@ export default function Home() {
   const [saved, setSaved] = useState<string[]>([]);
   const [newsArticles, setNewsArticles] = useState(articles);
   const [newsStatus, setNewsStatus] = useState<"loading" | "live" | "fallback">("loading");
+  const [liveDeadlines, setLiveDeadlines] = useState<LiveDeadline[]>([]);
+  const [deadlineStatus, setDeadlineStatus] = useState<"loading" | "live" | "empty" | "fallback">("loading");
   const [pushStatus, setPushStatus] = useState("");
   const [pushBusy, setPushBusy] = useState(false);
   const [notificationSettingsOpen, setNotificationSettingsOpen] = useState(false);
@@ -99,9 +133,19 @@ export default function Home() {
             excerpt: clean(post?.excerpt?.rendered ?? "")
           };
         }).filter((post: any) => post.title && post.url);
+        const extractedDeadlines = posts.flatMap((post: any) => {
+          const content = String(post?.content?.rendered ?? "");
+          const title = String(post?.title?.rendered ?? "");
+          if (!/pályázat|támogatás|határidő|benyújt|beadási|kérelem|szakasz/i.test(content + " " + title)) return [];
+          return extractLiveDeadlines(post);
+        }).sort((a: LiveDeadline,b: LiveDeadline)=>a.timestamp-b.timestamp);
+        if (active) {
+          setLiveDeadlines(extractedDeadlines);
+          setDeadlineStatus(extractedDeadlines.length ? "live" : "empty");
+        }
         if (active && liveArticles.length) { setNewsArticles(liveArticles); setNewsStatus("live"); }
         else if (active) setNewsStatus("fallback");
-      } catch { if (active) setNewsStatus("fallback"); }
+      } catch { if (active) { setNewsStatus("fallback"); setDeadlineStatus("fallback"); } }
     };
     loadNews();
     return () => { active = false; };
@@ -162,16 +206,25 @@ export default function Home() {
     </section>}
 
     {screen === "deadlines" && <section className="screen">
-      <span className="eyebrow">FONTOS DÁTUMOK</span><h1 className="page-title">Pályázati <em>határidők</em></h1>
-      <p className="intro">A mezőgazdasági támogatásokhoz kapcsolódó fontos beadási időszakok és változások.</p>
-      <div className="deadline-heading"><CalendarDays size={25}/><h2>Kiemelt figyelmet igénylő területek</h2></div>
-      <div className="deadline-list">
-        <div className="deadline"><b className="date-box">FIGYELJE<br/>A DÁTUMOT</b><span><strong>Mezőgazdasági beruházások</strong><small>A beadási határidő az aktuális hivatalos pályázati felhívás szerint érvényes.</small></span><Bell size={19}/></div>
-        <div className="deadline"><b className="date-box">AKTUÁLIS<br/>INFORMÁCIÓ</b><span><strong>Egységes kérelem</strong><small>A beadási időszakról és módosításokról tájékozódjon a hivatalos közleményekből.</small></span><Bell size={19}/></div>
-        <div className="deadline"><b className="date-box">KÖVESSE<br/>A HÍREKET</b><span><strong>AKG és ÖKO támogatások</strong><small>Figyelje a hivatalos felhívásokat és az esetleges határidő-módosításokat.</small></span><Bell size={19}/></div>
+      <span className="eyebrow">NAPRAKÉSZ PÁLYÁZATI INFORMÁCIÓK</span><h1 className="page-title">Pályázati <em>határidők</em></h1>
+      <p className="intro">A GazdaGrow honlapján közzétett pályázati cikkekből automatikusan kigyűjtött, még el nem múlt dátumok.</p>
+      <div className="deadline-summary">
+        <div><strong>{liveDeadlines.length}</strong><span>közelgő dátum</span></div>
+        <div><strong>{deadlineStatus === "live" ? "ÉLŐ" : deadlineStatus === "loading" ? "…" : "—"}</strong><span>honlapi adatkapcsolat</span></div>
       </div>
-      <p className="disclaimer">Fontos: ezek jelenleg tájékoztató kategóriák, nem konkrét, ellenőrzött beadási dátumok. A pontos határidőket mindig az illetékes hivatal aktuális felhívása határozza meg.</p>
-      <a className="detail-link" href="https://gazdagrow.hu/hirek/" target="_blank" rel="noreferrer">GazdaGrow hírek és frissítések <ArrowRight size={16}/></a>
+      <div className="deadline-heading"><CalendarDays size={25}/><h2>Közelgő határidők</h2></div>
+      {deadlineStatus === "loading" && <div className="deadline-empty">Határidők betöltése a GazdaGrow honlapjáról…</div>}
+      {deadlineStatus === "fallback" && <div className="deadline-empty">A GazdaGrow honlapja jelenleg nem érhető el. Kérjük, próbálja újra később.</div>}
+      {deadlineStatus === "empty" && <div className="deadline-empty">A legfrissebb honlapi cikkekben nem találtunk jövőbeli, egyértelműen megadott dátumot. A cikkek ettől még tartalmazhatnak fontos határidő-információkat.</div>}
+      {deadlineStatus === "live" && <div className="deadline-live-list">{liveDeadlines.map(item=><article className="deadline-live-card" key={item.id}>
+        <div className="deadline-date"><CalendarDays size={17}/><strong>{item.date}</strong></div>
+        <span className="tag green">{item.category}</span>
+        <h3>{item.title}</h3>
+        {item.excerpt && <p>{item.excerpt}</p>}
+        <a className="detail-link" href={item.url} target="_blank" rel="noreferrer">Forráscikk megnyitása <ArrowRight size={16}/></a>
+      </article>)}</div>}
+      <p className="disclaimer">Az adatok a GazdaGrow WordPress-cikkeiből töltődnek be a fül megnyitásakor. A rendszer a cikkekben szereplő dátumokat gyűjti ki; a pályázati feltételek és az esetleges módosítások ellenőrzéséhez mindig nyissa meg az eredeti forráscikket és a hivatalos felhívást.</p>
+      <a className="detail-link" href="https://gazdagrow.hu/mezogazdasagi-palyazatok-es-palyazatiras/" target="_blank" rel="noreferrer">Összes pályázati információ a GazdaGrow oldalán <ArrowRight size={16}/></a>
     </section>}
 
     {screen === "contact" && <section className="screen">
