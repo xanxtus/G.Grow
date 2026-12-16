@@ -1,0 +1,10 @@
+{
+  "name": "gazdagrow-news-watcher",
+  "private": true,
+  "type": "module",
+  "scripts": { "check": "node check-news.mjs" },
+  "dependencies": {
+    "fast-xml-parser": "^5.3.6",
+    "firebase-admin": "^13.6.0"
+  }
+}
