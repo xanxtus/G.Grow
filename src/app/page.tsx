@@ -60,7 +60,7 @@ export default function Home() {
     if (!pushBusy) {
       setPushBusy(true);
       try { await syncGazdaGrowPush(next, setPushStatus); }
-      catch { setPushStatus("Nem sikerült szinkronizálni az értesítéseket. Ellenőrizze a Firebase-beállításokat."); }
+      catch { saveNotificationPrefs({ ...next, enabled: false }); setPushStatus("Nem sikerült engedélyezni az értesítéseket. Ellenőrizze a telefon engedélyeit és a Firebase-beállításokat."); }
       finally { setPushBusy(false); }
     }
   };
