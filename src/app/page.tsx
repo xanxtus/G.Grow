@@ -182,7 +182,7 @@ export default function Home() {
     </section>}
 
     {screen === "register" && <section className="screen register-screen">
-      <span className="eyebrow">CSATLAKOZZON HOZZÁNK</span><h1 className="page-title">Legyen naprakész a <em>GazdaGrow-ral!</em></h1><p className="intro">Regisztráljon, és értesüljön a fontos pályázatokról és agrárhírekről.</p>
+      <span className="eyebrow">KAPCSOLATFELVÉTEL</span><h1 className="page-title">Kérjen <em>tájékoztatást!</em></h1><p className="intro">Küldje el érdeklődését, és a GazdaGrow munkatársai felveszik Önnel a kapcsolatot.</p>
       <form className="registration" onSubmit={e=>{e.preventDefault(); const form=e.currentTarget; const data=new FormData(form); const name=String(data.get("name")||"").trim(); const email=String(data.get("email")||"").trim(); const phone=String(data.get("phone")||"").trim(); const interests=selectedTopics.join(", ") || "Nincs megadva"; const subject=encodeURIComponent("Új érdeklődés – GazdaGrow alkalmazás"); const body=encodeURIComponent("ÚJ ÉRDEKLŐDÉS A GAZDAGROW ALKALMAZÁSBÓL\\n\\nNév: "+name+"\\nE-mail: "+email+"\\nTelefonszám: "+(phone||"Nincs megadva")+"\\nÉrdeklődési területek: "+interests+"\\n\\nAz érdeklődő az alkalmazásban elfogadta az adatkezelési tájékoztatót."); window.location.href="mailto:palyazat@gazdagrow.hu?subject="+subject+"&body="+body;}}>
         <label><span><User size={17}/> Teljes név</span><input name="name" required placeholder="Adja meg a nevét"/></label>
         <label><span><Mail size={17}/> E-mail cím</span><input name="email" required type="email" placeholder="nev@email.hu"/></label>
@@ -192,7 +192,7 @@ export default function Home() {
         <label className="consent"><input required type="checkbox"/><span>Elfogadom az <a href="https://gazdagrow.hu/" target="_blank" rel="noreferrer">adatkezelési tájékoztatót</a> és hozzájárulok, hogy a GazdaGrow az érdeklődésemmel kapcsolatban felvegye velem a kapcsolatot.</span></label>
         <button className="gold-cta submit" type="submit">Érdeklődés elküldése <ArrowRight size={19}/></button>
       </form>
-      <p className="login-prompt">Már van fiókja? <button onClick={()=>alert("A bejelentkezés a háttérrendszer bekötése után lesz elérhető.")}>Bejelentkezés</button></p>
+      <p className="login-prompt">Az űrlap elküldése után megnyílik a telefon levelezőalkalmazása az előkészített üzenettel. A küldéshez ott még rá kell nyomnia a Küldés gombra.</p>
     </section>}
 
     <nav className="bottom-nav">
