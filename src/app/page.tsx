@@ -122,9 +122,9 @@ export default function Home() {
       <div className="notification-panel-heading"><div><strong>Értesítési beállítások</strong><small>Döntse el, miről szeretne értesítést kapni.</small></div><button className="notification-close" onClick={() => setNotificationSettingsOpen(false)} aria-label="Bezárás"><X size={19}/></button></div>
       <label className="notification-option master"><span><b>Telefonos értesítések</b><small>{notificationPrefs.enabled ? "Bekapcsolva" : "Kikapcsolva"}</small></span><input type="checkbox" checked={notificationPrefs.enabled} disabled={pushBusy} onChange={event => event.target.checked ? turnOnNotifications() : turnOffNotifications()}/></label>
       <div className="notification-subtitle">Milyen témákról értesüljön?</div>
-      <label className="notification-option"><span>Új agrárhírek</span><input type="checkbox" checked={notificationPrefs.news} onChange={() => toggleNotificationCategory("news")}/></label>
-      <label className="notification-option"><span>Új pályázatok</span><input type="checkbox" checked={notificationPrefs.funding} onChange={() => toggleNotificationCategory("funding")}/></label>
-      <label className="notification-option"><span>Fontos határidők</span><input type="checkbox" checked={notificationPrefs.deadlines} onChange={() => toggleNotificationCategory("deadlines")}/></label>
+      <label className="notification-option"><span>Új agrárhírek</span><input type="checkbox" checked={notificationPrefs.news} disabled={pushBusy} onChange={() => toggleNotificationCategory("news")}/></label>
+      <label className="notification-option"><span>Új pályázatok</span><input type="checkbox" checked={notificationPrefs.funding} disabled={pushBusy} onChange={() => toggleNotificationCategory("funding")}/></label>
+      <label className="notification-option"><span>Fontos határidők</span><input type="checkbox" checked={notificationPrefs.deadlines} disabled={pushBusy} onChange={() => toggleNotificationCategory("deadlines")}/></label>
       <p className="notification-note">A választott témák alapján a készülék feliratkozik a megfelelő Firebase értesítési csatornákra.</p>
     </section>}
 
