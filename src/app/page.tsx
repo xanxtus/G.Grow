@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Sprout, Bell, Menu, Home as HomeIcon, Newspaper, CalendarDays, UserRound, Search, Filter, ChevronRight, ArrowRight, Tractor, Leaf, HandCoins, Wheat, Check, Mail, Phone, User, Bookmark, Clock3, X } from "lucide-react";
-import { enableGazdaGrowPush } from "../lib/push-notifications";
+import { addGazdaGrowNotificationListener, syncGazdaGrowPush, type NotificationPreferences } from "../lib/push-notifications";
 
 type Screen = "home" | "funding" | "news" | "register" | "contact";
 const opportunities = [
@@ -37,7 +37,7 @@ export default function Home() {
   const [pushStatus, setPushStatus] = useState("");
   const [pushBusy, setPushBusy] = useState(false);
   const [notificationSettingsOpen, setNotificationSettingsOpen] = useState(false);
-  const [notificationPrefs, setNotificationPrefs] = useState({ enabled: false, news: true, funding: true, deadlines: true });
+  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences>({ enabled: false, news: true, funding: true, deadlines: true });
 
   useEffect(() => {
     try {
@@ -46,25 +46,37 @@ export default function Home() {
     } catch {}
   }, []);
 
-  const saveNotificationPrefs = (next: typeof notificationPrefs) => {
+  const saveNotificationPrefs = (next: NotificationPreferences) => {
     setNotificationPrefs(next);
     try { localStorage.setItem("gazdagrow-notification-preferences", JSON.stringify(next)); } catch {}
   };
 
-  const turnOnNotifications = async () => {
-    if (pushBusy) return;
-    setPushBusy(true);
-    try {
-      await enableGazdaGrowPush(setPushStatus);
-      saveNotificationPrefs({ ...notificationPrefs, enabled: true });
-    } catch {
-      setPushStatus("Az értesítések engedélyezése nem sikerült. Ellenőrizze a telefon beállításait.");
-      saveNotificationPrefs({ ...notificationPrefs, enabled: false });
-    } finally { setPushBusy(false); }
+  useEffect(() => {
+    void addGazdaGrowNotificationListener(setPushStatus);
+  }, []);
+
+  const applyNotificationPrefs = async (next: NotificationPreferences) => {
+    saveNotificationPrefs(next);
+    if (!pushBusy) {
+      setPushBusy(true);
+      try { await syncGazdaGrowPush(next, setPushStatus); }
+      catch { setPushStatus("Nem sikerült szinkronizálni az értesítéseket. Ellenőrizze a Firebase-beállításokat."); }
+      finally { setPushBusy(false); }
+    }
   };
 
-  const toggleNotificationCategory = (key: "news" | "funding" | "deadlines") => {
-    saveNotificationPrefs({ ...notificationPrefs, [key]: !notificationPrefs[key] });
+  const turnOnNotifications = async () => {
+    if (pushBusy) return;
+    await applyNotificationPrefs({ ...notificationPrefs, enabled: true });
+  };
+
+  const toggleNotificationCategory = async (key: "news" | "funding" | "deadlines") => {
+    await applyNotificationPrefs({ ...notificationPrefs, [key]: !notificationPrefs[key] });
+  };
+
+  const turnOffNotifications = async () => {
+    if (pushBusy) return;
+    await applyNotificationPrefs({ ...notificationPrefs, enabled: false });
   };
 
   useEffect(() => {
@@ -108,7 +120,7 @@ export default function Home() {
 
     {notificationSettingsOpen && <section className="notification-panel" aria-label="Értesítési beállítások">
       <div className="notification-panel-heading"><div><strong>Értesítési beállítások</strong><small>Döntse el, miről szeretne értesítést kapni.</small></div><button className="notification-close" onClick={() => setNotificationSettingsOpen(false)} aria-label="Bezárás"><X size={19}/></button></div>
-      <label className="notification-option master"><span><b>Telefonos értesítések</b><small>{notificationPrefs.enabled ? "Bekapcsolva" : "Kikapcsolva"}</small></span><input type="checkbox" checked={notificationPrefs.enabled} disabled={pushBusy} onChange={event => event.target.checked ? turnOnNotifications() : saveNotificationPrefs({ ...notificationPrefs, enabled: false })}/></label>
+      <label className="notification-option master"><span><b>Telefonos értesítések</b><small>{notificationPrefs.enabled ? "Bekapcsolva" : "Kikapcsolva"}</small></span><input type="checkbox" checked={notificationPrefs.enabled} disabled={pushBusy} onChange={event => event.target.checked ? turnOnNotifications() : turnOffNotifications()}/></label>
       <div className="notification-subtitle">Milyen témákról értesüljön?</div>
       <label className="notification-option"><span>Új agrárhírek</span><input type="checkbox" checked={notificationPrefs.news} onChange={() => toggleNotificationCategory("news")}/></label>
       <label className="notification-option"><span>Új pályázatok</span><input type="checkbox" checked={notificationPrefs.funding} onChange={() => toggleNotificationCategory("funding")}/></label>
