@@ -35,6 +35,49 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Configure Firebase for Android push
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
+            echo "Missing GitHub Actions secret: GOOGLE_SERVICES_JSON_BASE64"
+            exit 1
+          fi
+          mkdir -p android/app
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          config = json.loads(Path("android/app/google-services.json").read_text())
+          package_names = [
+              client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for client in config.get("client", [])
+          ]
+          if "hu.gazdagrow.app" not in package_names:
+              raise SystemExit("Firebase config does not contain Android package hu.gazdagrow.app")
+
+          root_gradle = Path("android/build.gradle")
+          root_text = root_gradle.read_text()
+          if "com.google.gms:google-services" not in root_text:
+              match = re.search(r"(buildscript\\s*\\{[\\s\\S]*?dependencies\\s*\\{)", root_text)
+              if not match:
+                  raise SystemExit("Could not find buildscript dependencies in android/build.gradle")
+              insert_at = match.end()
+              root_text = root_text[:insert_at] + "\\n        classpath 'com.google.gms:google-services:4.4.2'" + root_text[insert_at:]
+              root_gradle.write_text(root_text)
+
+          app_gradle = Path("android/app/build.gradle")
+          app_text = app_gradle.read_text()
+          plugin_line = "apply plugin: 'com.google.gms.google-services'"
+          if plugin_line not in app_text:
+              app_gradle.write_text(app_text.rstrip() + "\\n\\n" + plugin_line + "\\n")
+
+          print("Firebase Android configuration installed and package name verified.")
+          PY
+
       - name: Add Maven Central fallback repositories
         run: |
           set -euo pipefail
