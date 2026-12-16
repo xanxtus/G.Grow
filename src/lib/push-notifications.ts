@@ -42,7 +42,7 @@ export async function syncGazdaGrowPush(
   }
   if (permission.receive !== "granted") {
     onStatus("Az értesítési engedélyt nem adtad meg. A telefon beállításaiban később engedélyezheted.");
-    return;
+    throw new Error("Notification permission denied.");
   }
 
   await FirebaseMessaging.getToken();
