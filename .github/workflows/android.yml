@@ -224,8 +224,15 @@ jobs:
           if-no-files-found: error
 
       - name: Build Google Play Android App Bundle
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         working-directory: android
-        run: ./gradlew bundleRelease
+        run: |
+          set -euo pipefail
+          export ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+          ./gradlew bundleRelease
 
       - name: Verify Google Play App Bundle
         run: |
