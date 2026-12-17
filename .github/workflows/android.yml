@@ -141,6 +141,10 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          # The key password was created equal to the keystore password.
+          # Fall back to it if the optional dedicated secret is empty.
+          ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+          export ANDROID_KEY_PASSWORD
           for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
             if [ -z "${!name:-}" ]; then
               echo "Missing GitHub Actions secret: $name"
@@ -180,33 +184,33 @@ jobs:
                   }
           """
 
-          signing_match = re.search(r"\\bsigningConfigs\\s*\\{", source)
+          signing_match = re.search(r"\bsigningConfigs\s*\{", source)
           if signing_match:
               opening, closing = block_bounds(source, signing_match)
               existing = source[opening + 1:closing]
-              release_match = re.search(r"\\brelease\\s*\\{", existing)
+              release_match = re.search(r"\brelease\s*\{", existing)
               if release_match:
                   raise SystemExit("A release signing config already exists; refusing to overwrite it.")
               source = source[:closing] + signing_body + source[closing:]
           else:
-              build_types_match = re.search(r"\\bbuildTypes\\s*\\{", source)
+              build_types_match = re.search(r"\bbuildTypes\s*\{", source)
               if not build_types_match:
                   raise SystemExit("Could not find buildTypes block in android/app/build.gradle")
-              source = source[:build_types_match.start()] + "    signingConfigs {" + signing_body + "    }\\n\\n" + source[build_types_match.start():]
+              source = source[:build_types_match.start()] + "    signingConfigs {" + signing_body + "    }\n\n" + source[build_types_match.start():]
 
-          build_types_match = re.search(r"\\bbuildTypes\\s*\\{", source)
+          build_types_match = re.search(r"\bbuildTypes\s*\{", source)
           if not build_types_match:
               raise SystemExit("Could not find buildTypes block in android/app/build.gradle")
           _, build_types_close = block_bounds(source, build_types_match)
           build_types_body = source[build_types_match.start():build_types_close + 1]
-          release_match = re.search(r"\\brelease\\s*\\{", build_types_body)
+          release_match = re.search(r"\brelease\s*\{", build_types_body)
           if not release_match:
               raise SystemExit("Could not find release build type in android/app/build.gradle")
           release_open, release_close = block_bounds(build_types_body, release_match)
           release_body = build_types_body[release_open + 1:release_close]
           if "signingConfig signingConfigs.release" not in release_body:
               absolute_close = build_types_match.start() + release_close
-              source = source[:absolute_close] + "\\n            signingConfig signingConfigs.release\\n        " + source[absolute_close:]
+              source = source[:absolute_close] + "\n            signingConfig signingConfigs.release\n        " + source[absolute_close:]
 
           gradle.write_text(source)
           print("Release signing configuration added or updated.")
