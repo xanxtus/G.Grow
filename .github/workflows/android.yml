@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - feature/gazdagrow-pwa-foundation
+      - feature/in-app-android-updates
 
 jobs:
   build-android:
