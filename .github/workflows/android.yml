@@ -141,23 +141,30 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          # The dedicated key password is optional when it matches the store password.
           ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
           export ANDROID_KEY_PASSWORD
-          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS; do
             if [ -z "${!name:-}" ]; then
-              echo "Missing required GitHub Actions secret: $name"
+              echo "::error::Missing GitHub Actions secret: $name"
               exit 1
             fi
           done
 
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/gazdagrow-release.jks
-          test -s android/app/gazdagrow-release.jks
-          keytool -list -keystore android/app/gazdagrow-release.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
-          echo "Release keystore decoded and alias validated."
+          KEYSTORE="android/app/gazdagrow-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          if [ ! -s "$KEYSTORE" ]; then
+            echo "::error::The decoded keystore file is empty."
+            exit 1
+          fi
+          echo "Keystore file decoded; checking password and alias (secret values will not be printed)."
 
-          # Keep signing in a separate Gradle script instead of editing nested
-          # signingConfigs/buildTypes blocks with fragile text parsing.
+          if ! keytool -list -keystore "$KEYSTORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS"; then
+            echo "::error::Keystore validation failed. Check that ANDROID_KEYSTORE_BASE64 contains the correct .jks file, ANDROID_KEYSTORE_PASSWORD is its store password, and ANDROID_KEY_ALIAS matches the alias inside it."
+            exit 1
+          fi
+
+          echo "Keystore password and alias validated."
+
           cat > android/app/release-signing.gradle <<'GRADLE'
           android {
               signingConfigs {
@@ -175,7 +182,6 @@ jobs:
               }
           }
           GRADLE
-
           printf '\napply from: "release-signing.gradle"\n' >> android/app/build.gradle
           echo "Separate release signing Gradle script configured."
 
