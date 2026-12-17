@@ -152,11 +152,100 @@ jobs:
           print("Launcher icon manifest references verified.")
           PY
 
+      - name: Configure release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/gazdagrow-release.jks
+          test -s android/app/gazdagrow-release.jks
+          export ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          if "signingConfigs {" in source:
+              raise SystemExit("Signing configuration already exists; refusing to duplicate it.")
+          signing = """
+              signingConfigs {
+                  release {
+                      storeFile file("gazdagrow-release.jks")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+          """
+          match = re.search(r"buildTypes\\s*\\{", source)
+          if not match:
+              raise SystemExit("Could not find buildTypes block in android/app/build.gradle")
+          source = source[:match.start()] + signing + "\\n" + source[match.start():]
+          release = re.search(r"release\\s*\\{", source[match.end():])
+          if not release:
+              raise SystemExit("Could not find release build type in android/app/build.gradle")
+          release_start = match.end() + release.end()
+          source = source[:release_start] + "\\n            signingConfig signingConfigs.release" + source[release_start:]
+          gradle.write_text(source)
+          print("Release signing configuration added.")
+          PY
+
+      - name: Build signed release APK
+        working-directory: android
+        run: ./gradlew assembleRelease
+
+      - name: Verify signed release APK and launcher icon
+        working-directory: android
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt"
+          "$APKSIGNER" verify --verbose "$APK"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          echo "$BADGING" | grep '^application:'
+          echo "$BADGING" | grep '^application-icon-'
+          echo "$BADGING" | grep -q '^application-icon-160:'
+          echo "$BADGING" | grep -q '^application-icon-240:'
+          echo "$BADGING" | grep -q '^application-icon-320:'
+          echo "$BADGING" | grep -q '^application-icon-480:'
+          echo "$BADGING" | grep -q '^application-icon-640:'
+          echo "Signed release APK and launcher icons verified."
+
+      - name: Upload signed release APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: gazdagrow-android-release
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
       - name: Build debug APK
+        if: always()
         working-directory: android
         run: ./gradlew assembleDebug
 
+      - name: Upload debug APK
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gazdagrow-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: ignore
+
       - name: Verify packaged launcher icon
+        if: always()
         working-directory: android
         run: |
           set -euo pipefail
