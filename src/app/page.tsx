@@ -1,16 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Sprout, Bell, Menu, Home as HomeIcon, Newspaper, CalendarDays, UserRound, Search, Filter, ChevronRight, ArrowRight, Tractor, Leaf, HandCoins, Wheat, Check, Mail, Phone, User, Bookmark, Clock3, X } from "lucide-react";
+import { Bell, Menu, Home as HomeIcon, Newspaper, CalendarDays, UserRound, Search, Filter, ChevronRight, ArrowRight, Tractor, Leaf, HandCoins, Wheat, Mail, Phone, Bookmark, Clock3, X } from "lucide-react";
 import { addGazdaGrowNotificationListener, syncGazdaGrowPush, type NotificationPreferences } from "../lib/push-notifications";
 
-type Screen = "home" | "funding" | "news" | "deadlines" | "register" | "contact";
+type Screen = "home" | "funding" | "news" | "deadlines" | "contact";
 const opportunities = [
   { title: "Mezőgazdasági beruházások támogatása", desc: "Eszközbeszerzés, gépfejlesztés és telephelyfejlesztés.", tag: "Aktuális", date: "Tájékoztató jellegű" },
   { title: "Energiahatékonysági fejlesztések gazdaságoknak", desc: "Megújuló energia, korszerűsítés és energiaköltség-csökkentés.", tag: "Hamarosan", date: "Figyelje a hivatalos felhívást" },
   { title: "Fiatal gazdák induló támogatása", desc: "Információk a fiatal mezőgazdasági termelők lehetőségeiről.", tag: "Információ", date: "Részletek hamarosan" }
 ];
-const topics = ["Növénytermesztés", "Állattenyésztés", "Kertészet", "Szőlészet", "Ökológiai gazdálkodás", "Beruházások"];
 type LiveDeadline = { id: string; title: string; date: string; timestamp: number; category: string; url: string; excerpt: string };
 const monthNumbers: Record<string, number> = { január:1, február:2, március:3, április:4, május:5, június:6, július:7, augusztus:8, szeptember:9, október:10, november:11, december:12 };
 function extractLiveDeadlines(post: any): LiveDeadline[] {
@@ -61,7 +60,6 @@ export default function Home() {
   const [screen, setScreen] = useState<Screen>("home");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Mindegyik");
-  const [selectedTopics, setSelectedTopics] = useState<string[]>(["Növénytermesztés"]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
   const [newsArticles, setNewsArticles] = useState(articles);
@@ -152,7 +150,6 @@ export default function Home() {
   }, [screen]);
 
   const go = (next: Screen) => { setScreen(next); setMenuOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
-  const toggleTopic = (topic: string) => setSelectedTopics(current => current.includes(topic) ? current.filter(x => x !== topic) : [...current, topic]);
   const filtered = opportunities.filter(item => (category === "Mindegyik" || item.tag === category) && (item.title + item.desc).toLowerCase().includes(query.toLowerCase()));
 
   return <main className="mobile-app">
@@ -174,7 +171,7 @@ export default function Home() {
 
     {pushStatus && <div role="status" style={{ margin: "8px 16px", padding: "10px 12px", borderRadius: 10, background: "#f4edda", color: "#46512d", fontSize: 12 }}>{pushStatus}</div>}
 
-    {menuOpen && <div className="drawer">{([["home","Kezdőlap"],["funding","Pályázatok"],["news","Agrárhírek"],["deadlines","Határidők"],["contact","Kapcsolat"],["register","Regisztráció"]] as [Screen,string][]).map(([id,label])=><button key={id} onClick={()=>go(id)}>{label}<ChevronRight size={17}/></button>)}</div>}
+    {menuOpen && <div className="drawer">{([["home","Kezdőlap"],["funding","Pályázatok"],["news","Agrárhírek"],["deadlines","Határidők"],["contact","Kapcsolat"]] as [Screen,string][]).map(([id,label])=><button key={id} onClick={()=>go(id)}>{label}<ChevronRight size={17}/></button>)}</div>}
 
     {screen === "home" && <section className="screen home-screen">
       <div className="hero-copy"><span className="eyebrow">GAZDÁLKODÓKNAK, A JÖVŐÉRT</span><h1>A fejlődés lehetősége <em>itt kezdődik.</em></h1><p>Naprakész pályázati információk, mezőgazdasági hírek és fontos határidők.</p></div>
@@ -193,7 +190,7 @@ export default function Home() {
       <span className="eyebrow">TÁMOGATÁSOK EGY HELYEN</span><h1 className="page-title">Pályázati <em>lehetőségek</em></h1><p className="intro">Aktuális, nyitott és hamarosan induló támogatások egy helyen.</p>
       <div className="search-field"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Keresés a pályázatokban..."/><button aria-label="Szűrők"><Filter size={18}/></button></div>
       <div className="chips">{["Mindegyik","Aktuális","Hamarosan","Információ"].map(x=><button className={category===x?"chip active":"chip"} key={x} onClick={()=>setCategory(x)}>{x}</button>)}</div>
-      <div className="opportunity-list">{filtered.map((item,i)=><article className="opportunity" key={item.title}><div className="opportunity-art"><Tractor size={37}/></div><div className="opportunity-content"><span className={item.tag==="Aktuális"?"tag green":"tag"}>{item.tag}</span><h3>{item.title}</h3><p>{item.desc}</p><small><CalendarDays size={14}/>{item.date}</small><button className="detail-link" onClick={()=>go("register")}>Érdekel <ChevronRight size={16}/></button></div><button className="save" aria-label="Mentés" onClick={()=>setSaved(s=>s.includes(item.title)?s.filter(x=>x!==item.title):[...s,item.title])}><Bookmark size={18} fill={saved.includes(item.title)?"currentColor":"none"}/></button></article>)}{filtered.length===0&&<p className="empty">Nincs találat a keresésre.</p>}</div>
+      <div className="opportunity-list">{filtered.map((item,i)=><article className="opportunity" key={item.title}><div className="opportunity-art"><Tractor size={37}/></div><div className="opportunity-content"><span className={item.tag==="Aktuális"?"tag green":"tag"}>{item.tag}</span><h3>{item.title}</h3><p>{item.desc}</p><small><CalendarDays size={14}/>{item.date}</small><button className="detail-link" onClick={()=>go("contact")}>Érdekel <ChevronRight size={16}/></button></div><button className="save" aria-label="Mentés" onClick={()=>setSaved(s=>s.includes(item.title)?s.filter(x=>x!==item.title):[...s,item.title])}><Bookmark size={18} fill={saved.includes(item.title)?"currentColor":"none"}/></button></article>)}{filtered.length===0&&<p className="empty">Nincs találat a keresésre.</p>}</div>
       <p className="disclaimer">A felsorolt elemek bemutató tartalmak, nem minősülnek aktuális pályázati felhívásnak. Mindig ellenőrizze a hivatalos kiírást.</p>
     </section>}
 
@@ -234,26 +231,13 @@ export default function Home() {
       <article className="feature-news"><h3>GazdaGrow központ</h3><p>3074 Sámsonháza, Rákóczi út 4.</p><a className="detail-link" href="tel:+36203436851"><Phone size={15}/> +36 20 343 6851</a><a className="detail-link" href="mailto:szaktan@gazdagrow.hu"><Mail size={15}/> szaktan@gazdagrow.hu</a><a className="detail-link" href="https://gazdagrow.hu/kapcsolat/" target="_blank" rel="noreferrer">Kapcsolati oldal megnyitása <ArrowRight size={16}/></a></article>
     </section>}
 
-    {screen === "register" && <section className="screen register-screen">
-      <span className="eyebrow">KAPCSOLATFELVÉTEL</span><h1 className="page-title">Kérjen <em>tájékoztatást!</em></h1><p className="intro">Küldje el érdeklődését, és a GazdaGrow munkatársai felveszik Önnel a kapcsolatot.</p>
-      <form className="registration" onSubmit={e=>{e.preventDefault(); const form=e.currentTarget; const data=new FormData(form); const name=String(data.get("name")||"").trim(); const email=String(data.get("email")||"").trim(); const phone=String(data.get("phone")||"").trim(); const interests=selectedTopics.join(", ") || "Nincs megadva"; const subject=encodeURIComponent("Új érdeklődés – GazdaGrow alkalmazás"); const body=encodeURIComponent("Tisztelt GazdaGrow Csapat!\n\nAz alábbi érdeklődés érkezett a GazdaGrow alkalmazásból.\n\nADATOK\nNév: "+name+"\nE-mail cím: "+email+"\nTelefonszám: "+(phone||"Nincs megadva")+"\n\nÉRDEKLŐDÉSI TERÜLETEK\n"+selectedTopics.map(topic=>"• "+topic).join("\n")+"\n\nKöszönjük megkeresését és bizalmát! Munkatársunk hamarosan felveszi Önnel a kapcsolatot. Kérjük, addig is szíves türelmét.\n\nAz érdeklődő az alkalmazásban elfogadta az adatkezelési tájékoztatót.\n\nÜdvözlettel,\nGazdaGrow"); window.location.href="mailto:palyazat@gazdagrow.hu?subject="+subject+"&body="+body;}}>
-        <label><span><User size={17}/> Teljes név</span><input name="name" required placeholder="Adja meg a nevét"/></label>
-        <label><span><Mail size={17}/> E-mail cím</span><input name="email" required type="email" placeholder="nev@email.hu"/></label>
-        <label><span><Phone size={17}/> Telefonszám</span><input name="phone" type="tel" placeholder="+36 ..."/></label>
-        <strong className="topic-label">Milyen területek érdeklik? <small>(Több is választható)</small></strong>
-        <div className="topic-grid">{topics.map(topic=><button type="button" key={topic} className={selectedTopics.includes(topic)?"topic selected":"topic"} onClick={()=>toggleTopic(topic)}>{selectedTopics.includes(topic)?<Check size={15}/>:<span className="empty-check"/>}{topic}</button>)}</div>
-        <label className="consent"><input required type="checkbox"/><span>Elfogadom az <a href="https://gazdagrow.hu/" target="_blank" rel="noreferrer">adatkezelési tájékoztatót</a> és hozzájárulok, hogy a GazdaGrow az érdeklődésemmel kapcsolatban felvegye velem a kapcsolatot.</span></label>
-        <button className="gold-cta submit" type="submit">Érdeklődés elküldése <ArrowRight size={19}/></button>
-      </form>
-      <p className="login-prompt">Az űrlap elküldése után megnyílik a telefon levelezőalkalmazása az előkészített üzenettel. A küldéshez ott még rá kell nyomnia a Küldés gombra.</p>
-    </section>}
+
 
     <nav className="bottom-nav">
       <button className={screen==="home"?"nav-item active":"nav-item"} onClick={()=>go("home")}><HomeIcon/><span>Kezdőlap</span></button>
       <button className={screen==="funding"?"nav-item active":"nav-item"} onClick={()=>go("funding")}><Newspaper/><span>Pályázatok</span></button>
       <button className={screen==="news"?"nav-item active":"nav-item"} onClick={()=>go("news")}><Mail/><span>Hírek</span></button>
       <button className={screen==="deadlines"?"nav-item active":"nav-item"} onClick={()=>go("deadlines")}><CalendarDays/><span>Határidők</span></button>
-      <button className={screen==="register"?"nav-item active":"nav-item"} onClick={()=>go("register")}><UserRound/><span>Profil</span></button>
     </nav>
   </main>;
 }
