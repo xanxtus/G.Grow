@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - feature/gazdagrow-pwa-foundation
+      - feature/google-play-release-build
 
 jobs:
   build-android:
@@ -220,6 +221,25 @@ jobs:
         with:
           name: gazdagrow-android-release
           path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Build Google Play Android App Bundle
+        working-directory: android
+        run: ./gradlew bundleRelease
+
+      - name: Verify Google Play App Bundle
+        run: |
+          set -euo pipefail
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          test -s "$AAB"
+          unzip -t "$AAB" >/dev/null
+          echo "Signed Android App Bundle created and archive integrity verified."
+
+      - name: Upload Google Play App Bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: gazdagrow-google-play-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
       - name: Build debug APK
