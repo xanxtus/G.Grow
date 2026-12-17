@@ -156,31 +156,60 @@ jobs:
 
           gradle = Path("android/app/build.gradle")
           source = gradle.read_text()
-          if "signingConfigs {" in source:
-              raise SystemExit("Signing configuration already exists; refusing to duplicate it.")
-          signing = """
-              signingConfigs {
+
+          def block_bounds(text, match):
+              opening = text.find("{", match.start())
+              if opening < 0:
+                  raise SystemExit("Opening brace not found.")
+              depth = 0
+              for index in range(opening, len(text)):
+                  if text[index] == "{":
+                      depth += 1
+                  elif text[index] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          return opening, index
+              raise SystemExit("Unclosed Gradle block.")
+
+          signing_body = """
                   release {
                       storeFile file("gazdagrow-release.jks")
                       storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
                       keyAlias System.getenv("ANDROID_KEY_ALIAS")
                       keyPassword System.getenv("ANDROID_KEY_PASSWORD")
                   }
-              }
           """
-          match = re.search(r"buildTypes\s*\{", source)
-          if not match:
+
+          signing_match = re.search(r"\\bsigningConfigs\\s*\\{", source)
+          if signing_match:
+              opening, closing = block_bounds(source, signing_match)
+              existing = source[opening + 1:closing]
+              release_match = re.search(r"\\brelease\\s*\\{", existing)
+              if release_match:
+                  raise SystemExit("A release signing config already exists; refusing to overwrite it.")
+              source = source[:closing] + signing_body + source[closing:]
+          else:
+              build_types_match = re.search(r"\\bbuildTypes\\s*\\{", source)
+              if not build_types_match:
+                  raise SystemExit("Could not find buildTypes block in android/app/build.gradle")
+              source = source[:build_types_match.start()] + "    signingConfigs {" + signing_body + "    }\\n\\n" + source[build_types_match.start():]
+
+          build_types_match = re.search(r"\\bbuildTypes\\s*\\{", source)
+          if not build_types_match:
               raise SystemExit("Could not find buildTypes block in android/app/build.gradle")
-          source = source[:match.start()] + signing + "\n" + source[match.start():]
-          build_types = re.search(r"buildTypes\s*\{", source)
-          tail = source[build_types.end():]
-          release = re.search(r"release\s*\{", tail)
-          if not release:
+          _, build_types_close = block_bounds(source, build_types_match)
+          build_types_body = source[build_types_match.start():build_types_close + 1]
+          release_match = re.search(r"\\brelease\\s*\\{", build_types_body)
+          if not release_match:
               raise SystemExit("Could not find release build type in android/app/build.gradle")
-          release_start = build_types.end() + release.end()
-          source = source[:release_start] + "\n            signingConfig signingConfigs.release" + source[release_start:]
+          release_open, release_close = block_bounds(build_types_body, release_match)
+          release_body = build_types_body[release_open + 1:release_close]
+          if "signingConfig signingConfigs.release" not in release_body:
+              absolute_close = build_types_match.start() + release_close
+              source = source[:absolute_close] + "\\n            signingConfig signingConfigs.release\\n        " + source[absolute_close:]
+
           gradle.write_text(source)
-          print("Release signing configuration added.")
+          print("Release signing configuration added or updated.")
           PY
 
       - name: Build signed release APK
