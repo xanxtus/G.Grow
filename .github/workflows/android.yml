@@ -10,6 +10,8 @@ on:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -30,10 +32,31 @@ jobs:
         run: npm install
 
       - name: Build web app
+        env:
+          NEXT_PUBLIC_APP_BUILD_NUMBER: ${{ github.run_number }}
         run: npm run build
 
       - name: Add Android platform
         run: npx cap add android
+
+      - name: Set Android version for in-app updates
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          build_number = int(os.environ["GITHUB_RUN_NUMBER"])
+          source, code_count = re.subn(r'versionCode\\s+\\d+', f'versionCode {build_number}', source, count=1)
+          source, name_count = re.subn(r'versionName\\s+["\\'][^"\\']+["\\']', f'versionName "1.0.{build_number}"', source, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Could not safely set Android versionCode/versionName.")
+          gradle.write_text(source)
+          print(f"Android version set to 1.0.{build_number} (code {build_number}).")
+          PY
 
       - name: Configure Firebase for Android push
         env:
@@ -221,6 +244,18 @@ jobs:
           name: gazdagrow-android-release
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+
+      - name: Publish latest APK for in-app updates
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: gazdagrow-v${{ github.run_number }}
+          name: GazdaGrow ${{ github.run_number }}
+          make_latest: true
+          overwrite_files: true
+          files: android/app/build/outputs/apk/release/app-release.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build debug APK
         if: always()
