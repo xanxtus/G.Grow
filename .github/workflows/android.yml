@@ -47,57 +47,16 @@ jobs:
           mkdir -p android/app
           printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
           python3 - <<'PY'
+          import json
           from pathlib import Path
-          import re
 
-          gradle = Path("android/app/build.gradle")
-          source = gradle.read_text()
-
-          def block_bounds(text, pattern):
-              match = re.search(pattern, text)
-              if not match:
-                  raise SystemExit(f"Could not find Gradle block: {pattern}")
-              opening = text.find("{", match.start())
-              depth = 0
-              for pos in range(opening, len(text)):
-                  if text[pos] == "{":
-                      depth += 1
-                  elif text[pos] == "}":
-                      depth -= 1
-                      if depth == 0:
-                          return opening, pos
-              raise SystemExit(f"Unclosed Gradle block: {pattern}")
-
-          if re.search(r"release\\s*\\{", source):
-              sign_open, sign_close = block_bounds(source, r"signingConfigs\\s*\\{")
-              signing_body = source[sign_open + 1:sign_close]
-              if not re.search(r"release\\s*\\{", signing_body):
-                  release_signing = """
-                  release {
-                      storeFile file("gazdagrow-release.jks")
-                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
-                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
-                  }
-                  """
-                  source = source[:sign_close] + release_signing + source[sign_close:]
-
-              build_open, _ = block_bounds(source, r"buildTypes\\s*\\{")
-              rel_match = re.search(r"release\\s*\\{", source[build_open:])
-              if not rel_match:
-                  raise SystemExit("Could not find release build type")
-              rel_start = build_open + rel_match.start()
-              _, rel_close = block_bounds(source[rel_start:], r"release\\s*\\{")
-              rel_close += rel_start
-              release_body = source[rel_start:rel_close]
-              if "signingConfig signingConfigs.release" not in release_body:
-                  insert_at = rel_start + release_body.find("{") + 1
-                  source = source[:insert_at] + "\\n            signingConfig signingConfigs.release" + source[insert_at:]
-          else:
-              raise SystemExit("Could not find release build type in android/app/build.gradle")
-
-          gradle.write_text(source)
-          print("Release signing configuration added.")
+          config = Path("android/app/google-services.json")
+          data = json.loads(config.read_text())
+          project = data.get("project_info", {})
+          clients = data.get("client", [])
+          if not project.get("project_id") or not clients:
+              raise SystemExit("Firebase google-services.json is incomplete.")
+          print("Firebase Android configuration decoded and validated.")
           PY
 
       - name: Add Maven Central fallback repositories
@@ -116,7 +75,7 @@ jobs:
               if mirror in source:
                   continue
               # Add an alternate Central mirror to every repository block.
-              source, count = re.subn(r'(repositories\\s*\\{)', r'\\1\\n        ' + mirror, source)
+              source, count = re.subn(r'(repositories\s*\{)', r'\1\n        ' + mirror, source)
               if count == 0:
                   print(f"No repositories block found in {path}; leaving unchanged.")
               else:
@@ -209,17 +168,17 @@ jobs:
                   }
               }
           """
-          match = re.search(r"buildTypes\\s*\\{", source)
+          match = re.search(r"buildTypes\s*\{", source)
           if not match:
               raise SystemExit("Could not find buildTypes block in android/app/build.gradle")
-          source = source[:match.start()] + signing + "\\n" + source[match.start():]
-          build_types = re.search(r"buildTypes\\s*\\{", source)
+          source = source[:match.start()] + signing + "\n" + source[match.start():]
+          build_types = re.search(r"buildTypes\s*\{", source)
           tail = source[build_types.end():]
-          release = re.search(r"release\\s*\\{", tail)
+          release = re.search(r"release\s*\{", tail)
           if not release:
               raise SystemExit("Could not find release build type in android/app/build.gradle")
           release_start = build_types.end() + release.end()
-          source = source[:release_start] + "\\n            signingConfig signingConfigs.release" + source[release_start:]
+          source = source[:release_start] + "\n            signingConfig signingConfigs.release" + source[release_start:]
           gradle.write_text(source)
           print("Release signing configuration added.")
           PY
