@@ -141,89 +141,43 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          # The key password was created equal to the keystore password.
-          # Fall back to it if the optional dedicated secret is empty.
+          # The dedicated key password is optional when it matches the store password.
           ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
           export ANDROID_KEY_PASSWORD
           for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
             if [ -z "${!name:-}" ]; then
-              echo "Missing GitHub Actions secret: $name"
+              echo "Missing required GitHub Actions secret: $name"
               exit 1
             fi
           done
+
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/gazdagrow-release.jks
           test -s android/app/gazdagrow-release.jks
           keytool -list -keystore android/app/gazdagrow-release.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
-          export ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD
-          python3 - <<'PY'
-          from pathlib import Path
-          import os
-          import re
+          echo "Release keystore decoded and alias validated."
 
-          gradle = Path("android/app/build.gradle")
-          source = gradle.read_text()
-
-          def block_bounds(text, match):
-              opening = text.find("{", match.start())
-              if opening < 0:
-                  raise SystemExit("Opening brace not found.")
-              depth = 0
-              for index in range(opening, len(text)):
-                  if text[index] == "{":
-                      depth += 1
-                  elif text[index] == "}":
-                      depth -= 1
-                      if depth == 0:
-                          return opening, index
-              raise SystemExit("Unclosed Gradle block.")
-
-          def groovy_string(value):
-              return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
-
-          signing_body = f"""
-                  release {{
+          # Keep signing in a separate Gradle script instead of editing nested
+          # signingConfigs/buildTypes blocks with fragile text parsing.
+          cat > android/app/release-signing.gradle <<'GRADLE'
+          android {
+              signingConfigs {
+                  release {
                       storeFile file("gazdagrow-release.jks")
-                      storePassword {groovy_string(os.environ["ANDROID_KEYSTORE_PASSWORD"])}
-                      keyAlias {groovy_string(os.environ["ANDROID_KEY_ALIAS"])}
-                      keyPassword {groovy_string(os.environ["ANDROID_KEY_PASSWORD"])}
-                  }}
-          """
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          GRADLE
 
-          signing_match = re.search(r"\bsigningConfigs\s*\{", source)
-          if signing_match:
-              opening, closing = block_bounds(source, signing_match)
-              existing = source[opening + 1:closing]
-              release_match = re.search(r"\brelease\s*\{", existing)
-              if release_match:
-                  _, release_close = block_bounds(existing, release_match)
-                  # Replace the existing release block with the current CI credentials.
-                  existing = existing[:release_match.start()] + signing_body + existing[release_close + 1:]
-                  source = source[:opening + 1] + existing + source[closing:]
-              else:
-                  source = source[:closing] + signing_body + source[closing:]
-          else:
-              build_types_match = re.search(r"\bbuildTypes\s*\{", source)
-              if not build_types_match:
-                  raise SystemExit("Could not find buildTypes block in android/app/build.gradle")
-              source = source[:build_types_match.start()] + "    signingConfigs {" + signing_body + "    }\n\n" + source[build_types_match.start():]
-
-          build_types_match = re.search(r"\bbuildTypes\s*\{", source)
-          if not build_types_match:
-              raise SystemExit("Could not find buildTypes block in android/app/build.gradle")
-          _, build_types_close = block_bounds(source, build_types_match)
-          build_types_body = source[build_types_match.start():build_types_close + 1]
-          release_match = re.search(r"\brelease\s*\{", build_types_body)
-          if not release_match:
-              raise SystemExit("Could not find release build type in android/app/build.gradle")
-          release_open, release_close = block_bounds(build_types_body, release_match)
-          release_body = build_types_body[release_open + 1:release_close]
-          if "signingConfig signingConfigs.release" not in release_body:
-              absolute_close = build_types_match.start() + release_close
-              source = source[:absolute_close] + "\n            signingConfig signingConfigs.release\n        " + source[absolute_close:]
-
-          gradle.write_text(source)
-          print("Release signing configuration added or updated.")
-          PY
+          printf '\napply from: "release-signing.gradle"\n' >> android/app/build.gradle
+          echo "Separate release signing Gradle script configured."
 
       - name: Build signed release APK
         working-directory: android
