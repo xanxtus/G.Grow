@@ -170,7 +170,6 @@ jobs:
           test -s android/app/gazdagrow-release.jks
           export ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD
           python3 - <<'PY'
-          import os
           from pathlib import Path
           import re
 
@@ -192,10 +191,12 @@ jobs:
           if not match:
               raise SystemExit("Could not find buildTypes block in android/app/build.gradle")
           source = source[:match.start()] + signing + "\\n" + source[match.start():]
-          release = re.search(r"release\\s*\\{", source[match.end():])
+          build_types = re.search(r"buildTypes\\s*\\{", source)
+          tail = source[build_types.end():]
+          release = re.search(r"release\\s*\\{", tail)
           if not release:
               raise SystemExit("Could not find release build type in android/app/build.gradle")
-          release_start = match.end() + release.end()
+          release_start = build_types.end() + release.end()
           source = source[:release_start] + "\\n            signingConfig signingConfigs.release" + source[release_start:]
           gradle.write_text(source)
           print("Release signing configuration added.")
