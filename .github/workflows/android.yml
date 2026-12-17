@@ -47,35 +47,57 @@ jobs:
           mkdir -p android/app
           printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
           python3 - <<'PY'
-          import json
-          import re
           from pathlib import Path
+          import re
 
-          config = json.loads(Path("android/app/google-services.json").read_text())
-          package_names = [
-              client.get("client_info", {}).get("android_client_info", {}).get("package_name")
-              for client in config.get("client", [])
-          ]
-          if "hu.gazdagrow.app" not in package_names:
-              raise SystemExit("Firebase config does not contain Android package hu.gazdagrow.app")
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
 
-          root_gradle = Path("android/build.gradle")
-          root_text = root_gradle.read_text()
-          if "com.google.gms:google-services" not in root_text:
-              match = re.search(r"(buildscript\\s*\\{[\\s\\S]*?dependencies\\s*\\{)", root_text)
+          def block_bounds(text, pattern):
+              match = re.search(pattern, text)
               if not match:
-                  raise SystemExit("Could not find buildscript dependencies in android/build.gradle")
-              insert_at = match.end()
-              root_text = root_text[:insert_at] + "\\n        classpath 'com.google.gms:google-services:4.4.2'" + root_text[insert_at:]
-              root_gradle.write_text(root_text)
+                  raise SystemExit(f"Could not find Gradle block: {pattern}")
+              opening = text.find("{", match.start())
+              depth = 0
+              for pos in range(opening, len(text)):
+                  if text[pos] == "{":
+                      depth += 1
+                  elif text[pos] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          return opening, pos
+              raise SystemExit(f"Unclosed Gradle block: {pattern}")
 
-          app_gradle = Path("android/app/build.gradle")
-          app_text = app_gradle.read_text()
-          plugin_line = "apply plugin: 'com.google.gms.google-services'"
-          if plugin_line not in app_text:
-              app_gradle.write_text(app_text.rstrip() + "\\n\\n" + plugin_line + "\\n")
+          if re.search(r"release\\s*\\{", source):
+              sign_open, sign_close = block_bounds(source, r"signingConfigs\\s*\\{")
+              signing_body = source[sign_open + 1:sign_close]
+              if not re.search(r"release\\s*\\{", signing_body):
+                  release_signing = """
+                  release {
+                      storeFile file("gazdagrow-release.jks")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+                  """
+                  source = source[:sign_close] + release_signing + source[sign_close:]
 
-          print("Firebase Android configuration installed and package name verified.")
+              build_open, _ = block_bounds(source, r"buildTypes\\s*\\{")
+              rel_match = re.search(r"release\\s*\\{", source[build_open:])
+              if not rel_match:
+                  raise SystemExit("Could not find release build type")
+              rel_start = build_open + rel_match.start()
+              _, rel_close = block_bounds(source[rel_start:], r"release\\s*\\{")
+              rel_close += rel_start
+              release_body = source[rel_start:rel_close]
+              if "signingConfig signingConfigs.release" not in release_body:
+                  insert_at = rel_start + release_body.find("{") + 1
+                  source = source[:insert_at] + "\\n            signingConfig signingConfigs.release" + source[insert_at:]
+          else:
+              raise SystemExit("Could not find release build type in android/app/build.gradle")
+
+          gradle.write_text(source)
+          print("Release signing configuration added.")
           PY
 
       - name: Add Maven Central fallback repositories
