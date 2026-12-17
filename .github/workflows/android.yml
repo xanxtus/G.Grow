@@ -195,8 +195,12 @@ jobs:
               existing = source[opening + 1:closing]
               release_match = re.search(r"\brelease\s*\{", existing)
               if release_match:
-                  raise SystemExit("A release signing config already exists; refusing to overwrite it.")
-              source = source[:closing] + signing_body + source[closing:]
+                  _, release_close = block_bounds(existing, release_match)
+                  # Replace the existing release block with the current CI credentials.
+                  existing = existing[:release_match.start()] + signing_body + existing[release_close + 1:]
+                  source = source[:opening + 1] + existing + source[closing:]
+              else:
+                  source = source[:closing] + signing_body + source[closing:]
           else:
               build_types_match = re.search(r"\bbuildTypes\s*\{", source)
               if not build_types_match:
@@ -282,9 +286,3 @@ jobs:
           echo "$BADGING" | grep -q '^application-icon-640:'
           echo "APK contains registered launcher icon resources for all densities."
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: gazdagrow-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
