@@ -153,9 +153,11 @@ jobs:
           done
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/gazdagrow-release.jks
           test -s android/app/gazdagrow-release.jks
+          keytool -list -keystore android/app/gazdagrow-release.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           export ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD
           python3 - <<'PY'
           from pathlib import Path
+          import os
           import re
 
           gradle = Path("android/app/build.gradle")
@@ -175,13 +177,16 @@ jobs:
                           return opening, index
               raise SystemExit("Unclosed Gradle block.")
 
-          signing_body = """
-                  release {
+          def groovy_string(value):
+              return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+          signing_body = f"""
+                  release {{
                       storeFile file("gazdagrow-release.jks")
-                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
-                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
-                  }
+                      storePassword {groovy_string(os.environ["ANDROID_KEYSTORE_PASSWORD"])}
+                      keyAlias {groovy_string(os.environ["ANDROID_KEY_ALIAS"])}
+                      keyPassword {groovy_string(os.environ["ANDROID_KEY_PASSWORD"])}
+                  }}
           """
 
           signing_match = re.search(r"\bsigningConfigs\s*\{", source)
