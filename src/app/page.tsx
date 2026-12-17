@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { Bell, Menu, Home as HomeIcon, Newspaper, CalendarDays, UserRound, Search, Filter, ChevronRight, ArrowRight, Tractor, Leaf, HandCoins, Wheat, Mail, Phone, Bookmark, Clock3, X } from "lucide-react";
 import { addGazdaGrowNotificationListener, syncGazdaGrowPush, type NotificationPreferences } from "../lib/push-notifications";
 
@@ -70,6 +71,37 @@ export default function Home() {
   const [pushBusy, setPushBusy] = useState(false);
   const [notificationSettingsOpen, setNotificationSettingsOpen] = useState(false);
   const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences>({ enabled: false, news: true, funding: true, deadlines: true });
+  const [availableUpdate, setAvailableUpdate] = useState<{ version: string; url: string } | null>(null);
+  const [updateCheckDone, setUpdateCheckDone] = useState(false);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let active = true;
+    const checkForUpdates = async () => {
+      try {
+        const response = await fetch("https://api.github.com/repos/xanxtus/G.Grow/releases/latest", {
+          headers: { Accept: "application/vnd.github+json" },
+          cache: "no-store"
+        });
+        if (!response.ok) throw new Error("Update check unavailable");
+        const release = await response.json();
+        const latestBuild = Number(String(release?.tag_name ?? "").replace(/^gazdagrow-v/i, ""));
+        const installedBuild = Number(process.env.NEXT_PUBLIC_APP_BUILD_NUMBER ?? "0");
+        if (active && Number.isFinite(latestBuild) && latestBuild > installedBuild) {
+          setAvailableUpdate({
+            version: String(release?.name ?? `GazdaGrow ${latestBuild}`),
+            url: "https://github.com/xanxtus/G.Grow/releases/latest/download/app-release.apk"
+          });
+        }
+      } catch {
+        // Update checks are best-effort; the app remains usable offline.
+      } finally {
+        if (active) setUpdateCheckDone(true);
+      }
+    };
+    void checkForUpdates();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     try {
@@ -170,6 +202,14 @@ export default function Home() {
     </section>}
 
     {pushStatus && <div role="status" style={{ margin: "8px 16px", padding: "10px 12px", borderRadius: 10, background: "#f4edda", color: "#46512d", fontSize: 12 }}>{pushStatus}</div>}
+
+    {availableUpdate && <section role="status" aria-live="polite" style={{ margin: "10px 16px", padding: "16px", borderRadius: 14, background: "#f4edda", border: "1px solid #dfcf9e", color: "#344321" }}>
+      <strong style={{ display: "block", fontSize: 15, marginBottom: 5 }}>Új GazdaGrow-frissítés érhető el</strong>
+      <span style={{ display: "block", fontSize: 13, marginBottom: 12 }}>{availableUpdate.version} – töltse le az új verziót a funkciók és javítások használatához.</span>
+      <button className="gold-cta" style={{ width: "100%", margin: 0 }} onClick={() => window.open(availableUpdate.url, "_blank")}>Frissítés letöltése <ArrowRight size={18}/></button>
+      <small style={{ display: "block", marginTop: 9, lineHeight: 1.4 }}>A letöltés után az Android telepítője kéri a frissítés jóváhagyását. Ha szükséges, engedélyezze az alkalmazás telepítését a böngészőből.</small>
+    </section>}
+    {updateCheckDone && !availableUpdate && Capacitor.isNativePlatform() && <div style={{ margin: "6px 16px", color: "#77806b", fontSize: 11, textAlign: "center" }}>A GazdaGrow naprakész.</div>}
 
     {menuOpen && <div className="drawer">{([["home","Kezdőlap"],["funding","Pályázatok"],["news","Agrárhírek"],["deadlines","Határidők"],["contact","Kapcsolat"]] as [Screen,string][]).map(([id,label])=><button key={id} onClick={()=>go(id)}>{label}<ChevronRight size={17}/></button>)}</div>}
 
