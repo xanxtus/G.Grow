@@ -64,28 +64,39 @@ jobs:
           print("Firebase Android configuration decoded and validated.")
           PY
 
-      - name: Add Maven Central fallback repositories
+      - name: Verify standard Android Maven repositories
         run: |
           set -euo pipefail
+          # Capacitor's generated Android project uses Google's Maven repository
+          # and Maven Central. Do not inject third-party mirrors ahead of them:
+          # Gradle may keep resolving a module from the first repository that
+          # supplies its metadata, even if that mirror later returns HTTP 5xx.
           python3 - <<'PY'
           from pathlib import Path
           import re
-          root = Path("android")
-          files = [root / "build.gradle", root / "settings.gradle"]
-          for path in files:
+
+          for path in (Path("android/build.gradle"), Path("android/settings.gradle")):
               if not path.exists():
                   continue
               source = path.read_text()
-              mirror = 'maven { url "https://maven.aliyun.com/repository/central" }'
-              if mirror in source:
-                  continue
-              # Add an alternate Central mirror to every repository block.
-              source, count = re.subn(r'(repositories\s*\{)', r'\1\n        ' + mirror, source)
-              if count == 0:
-                  print(f"No repositories block found in {path}; leaving unchanged.")
-              else:
+              if "maven.aliyun.com" in source:
+                  source = re.sub(
+                      r"^.*maven\.aliyun\.com[^\n]*\n",
+                      "",
+                      source,
+                      flags=re.MULTILINE,
+                  )
                   path.write_text(source)
-                  print(f"Added Maven fallback to {path} ({count} block(s)).")
+                  print(f"Removed unstable Aliyun mirror from {path}.")
+              else:
+                  print(f"No third-party Aliyun mirror configured in {path}.")
+
+          settings = Path("android/settings.gradle")
+          if settings.exists():
+              source = settings.read_text()
+              if "google()" not in source or "mavenCentral()" not in source:
+                  raise SystemExit("Generated Android settings must include google() and mavenCentral().")
+              print("Google Maven and Maven Central repositories are configured.")
           PY
 
       - name: Sync Capacitor
