@@ -178,25 +178,32 @@ jobs:
 
           echo "Keystore password and alias validated."
 
+          # Persist the effective key password for the Gradle build step without printing it.
+          printf 'ANDROID_KEY_PASSWORD=%s\n' "$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+
+          # Use a unique signing-config name so this remains safe if the generated
+          # Android module already defines its own release signing configuration.
           cat > android/app/release-signing.gradle <<'GRADLE'
-          android {
-              signingConfigs {
-                  release {
-                      storeFile file("gazdagrow-release.jks")
-                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
-                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
-                  }
-              }
-              buildTypes {
-                  release {
-                      signingConfig signingConfigs.release
-                  }
-              }
+          def ggReleaseSigning = android.signingConfigs.findByName("gazdagrowRelease")
+          if (ggReleaseSigning == null) {
+              ggReleaseSigning = android.signingConfigs.create("gazdagrowRelease")
           }
+          ggReleaseSigning.storeFile = file("gazdagrow-release.jks")
+          ggReleaseSigning.storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+          ggReleaseSigning.keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+          ggReleaseSigning.keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+
+          if (!ggReleaseSigning.storeFile.exists() ||
+              !ggReleaseSigning.storePassword ||
+              !ggReleaseSigning.keyAlias ||
+              !ggReleaseSigning.keyPassword) {
+              throw new GradleException("GazdaGrow release signing configuration is incomplete.")
+          }
+
+          android.buildTypes.getByName("release").signingConfig = ggReleaseSigning
           GRADLE
           printf '\napply from: "release-signing.gradle"\n' >> android/app/build.gradle
-          echo "Separate release signing Gradle script configured."
+          echo "Unique GazdaGrow release signing configuration installed."
 
       - name: Build signed release APK
         env:
@@ -206,7 +213,7 @@ jobs:
         run: |
           set -euo pipefail
           export ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
-          ./gradlew assembleRelease
+          ./gradlew assembleRelease --stacktrace
 
       - name: Verify signed release APK and launcher icon
         working-directory: android
