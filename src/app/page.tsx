@@ -263,7 +263,7 @@ export default function Home() {
 
     <nav className="bottom-nav">
       <button className={screen==="home"?"nav-item active":"nav-item"} onClick={()=>go("home")}><HomeIcon/><span>Kezdőlap</span></button>
-      <button className={screen==="funding"?"nav-item active":"nav-item"} onClick={()=>go("funding")}><Newspaper/><span>Pályázatok</span></button>
+      <button className={screen==="funding"?"nav-item active":"nav-item"} onClick={()=>go("funding")}><HandCoins/><span>Pályázatok</span></button>
       <button className={screen==="news"?"nav-item active":"nav-item"} onClick={()=>go("news")}><Newspaper/><span>Hírek</span></button>
       <button className={screen==="deadlines"?"nav-item active":"nav-item"} onClick={()=>go("deadlines")}><CalendarDays/><span>Határidők</span></button>
       <button className={screen==="newsletter"?"nav-item active":"nav-item"} onClick={()=>go("newsletter")}><Mail/><span>Hírlevél</span></button>
