@@ -174,7 +174,7 @@ export default function Home() {
 
     {pushStatus && <div role="status" style={{ margin: "8px 16px", padding: "10px 12px", borderRadius: 10, background: "#f4edda", color: "#46512d", fontSize: 12 }}>{pushStatus}</div>}
 
-    {menuOpen && <div className="drawer">{([["home","Kezdőlap"],["funding","Pályázatok"],["news","Agrárhírek"],["deadlines","Határidők"],["contact","Kapcsolat"],["register","Regisztráció"]] as [Screen,string][]).map(([id,label])=><button key={id} onClick={()=>go(id)}>{label}<ChevronRight size={17}/></button>)}</div>}
+    {menuOpen && <div className="drawer">{([["home","Kezdőlap"],["funding","Pályázatok"],["news","Agrárhírek"],["deadlines","Határidők"],["contact","Kapcsolat"]] as [Screen,string][]).map(([id,label])=><button key={id} onClick={()=>go(id)}>{label}<ChevronRight size={17}/></button>)}</div>}
 
     {screen === "home" && <section className="screen home-screen">
       <div className="hero-copy"><span className="eyebrow">GAZDÁLKODÓKNAK, A JÖVŐÉRT</span><h1>A fejlődés lehetősége <em>itt kezdődik.</em></h1><p>Naprakész pályázati információk, mezőgazdasági hírek és fontos határidők.</p></div>
@@ -253,7 +253,6 @@ export default function Home() {
       <button className={screen==="funding"?"nav-item active":"nav-item"} onClick={()=>go("funding")}><Newspaper/><span>Pályázatok</span></button>
       <button className={screen==="news"?"nav-item active":"nav-item"} onClick={()=>go("news")}><Mail/><span>Hírek</span></button>
       <button className={screen==="deadlines"?"nav-item active":"nav-item"} onClick={()=>go("deadlines")}><CalendarDays/><span>Határidők</span></button>
-      <button className={screen==="register"?"nav-item active":"nav-item"} onClick={()=>go("register")}><UserRound/><span>Profil</span></button>
     </nav>
   </main>;
 }
