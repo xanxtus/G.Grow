@@ -81,7 +81,7 @@ jobs:
               source = path.read_text()
               if "maven.aliyun.com" in source:
                   source = re.sub(
-                      r"^.*maven\\.aliyun\\.com[^\\n]*\\n",
+                      r"^.*maven\.aliyun\.com[^\n]*\n",
                       "",
                       source,
                       flags=re.MULTILINE,
