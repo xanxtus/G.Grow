@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, Menu, Home as HomeIcon, Newspaper, CalendarDays, UserRound, Search, Filter, ChevronRight, ArrowRight, Tractor, Leaf, HandCoins, Wheat, Mail, Phone, Bookmark, Clock3, X } from "lucide-react";
+import { Bell, Home as HomeIcon, Newspaper, CalendarDays, UserRound, Search, Filter, ChevronRight, ArrowRight, Tractor, Leaf, HandCoins, Wheat, Mail, Phone, Bookmark, Clock3 } from "lucide-react";
 import { addGazdaGrowNotificationListener, syncGazdaGrowPush, type NotificationPreferences } from "../lib/push-notifications";
 
 type Screen = "home" | "funding" | "news" | "deadlines" | "contact" | "newsletter";
@@ -60,7 +60,6 @@ export default function Home() {
   const [screen, setScreen] = useState<Screen>("home");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Mindegyik");
-  const [menuOpen, setMenuOpen] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
   const [newsArticles, setNewsArticles] = useState(articles);
   const [newsStatus, setNewsStatus] = useState<"loading" | "live" | "fallback">("loading");
@@ -153,12 +152,11 @@ export default function Home() {
     return () => { active = false; };
   }, [screen]);
 
-  const go = (next: Screen) => { setScreen(next); setMenuOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const go = (next: Screen) => { setScreen(next); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const filtered = opportunities.filter(item => (category === "Mindegyik" || item.tag === category) && (item.title + item.desc).toLowerCase().includes(query.toLowerCase()));
 
   return <main className="mobile-app">
     <header className="app-header">
-      <button className="plain-icon" aria-label="Menü" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
       <button className="app-brand" onClick={() => go("home")}><span className="brand-emblem"><img src="/icon.svg" alt="" /></span><span><b>Gazda<span>Grow</span></b><small>Gondolkodunk a jövőben.</small></span></button>
       <button className="plain-icon notification" aria-label="Értesítési beállítások" onClick={() => setNotificationSettingsOpen(value => !value)}><Bell/><i style={{ background: notificationPrefs.enabled ? "#6d8b3c" : "#c68c18" }}/></button>
     </header>
@@ -175,7 +173,6 @@ export default function Home() {
 
     {pushStatus && <div role="status" style={{ margin: "8px 16px", padding: "10px 12px", borderRadius: 10, background: "#f4edda", color: "#46512d", fontSize: 12 }}>{pushStatus}</div>}
 
-    {menuOpen && <div className="drawer">{([["home","Kezdőlap"],["funding","Pályázatok"],["news","Agrárhírek"],["deadlines","Határidők"],["newsletter","Hírlevél"],["contact","Kapcsolat"]] as [Screen,string][]).map(([id,label])=><button key={id} onClick={()=>go(id)}>{label}<ChevronRight size={17}/></button>)}</div>}
 
     {screen === "home" && <section className="screen home-screen">
       <div className="hero-copy"><span className="eyebrow">GAZDÁLKODÓKNAK, A JÖVŐÉRT</span><h1>A fejlődés lehetősége <em>itt kezdődik.</em></h1><p>Naprakész pályázati információk, mezőgazdasági hírek és fontos határidők.</p></div>
