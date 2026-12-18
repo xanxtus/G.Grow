@@ -17,3 +17,7 @@
 
 /* Header: no hamburger/menu control; keep the brand centered and the left side empty. */
 .app-header{justify-content:flex-end!important}.app-brand{position:absolute!important;left:50%!important;transform:translateX(-50%)!important}
+
+/* Keep the GazdaGrow emblem itself, remove the surrounding rounded-square frame. */
+.brand-emblem{border:0!important;border-radius:0!important;overflow:visible!important;background:transparent!important}
+.brand-emblem img{object-fit:contain!important}
