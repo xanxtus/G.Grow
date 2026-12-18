@@ -193,14 +193,20 @@ jobs:
           ggReleaseSigning.keyAlias = System.getenv("ANDROID_KEY_ALIAS")
           ggReleaseSigning.keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
 
-          if (!ggReleaseSigning.storeFile.exists() ||
-              !ggReleaseSigning.storePassword ||
-              !ggReleaseSigning.keyAlias ||
-              !ggReleaseSigning.keyPassword) {
-              throw new GradleException("GazdaGrow release signing configuration is incomplete.")
-          }
+          // The signing script is evaluated for every Gradle task, including
+          // assembleDebug. Debug builds intentionally do not receive release secrets.
+          // Only attach the release signing config when all credentials are present.
+          def ggSigningReady = ggReleaseSigning.storeFile.exists() &&
+              ggReleaseSigning.storePassword &&
+              ggReleaseSigning.keyAlias &&
+              ggReleaseSigning.keyPassword
 
-          android.buildTypes.getByName("release").signingConfig = ggReleaseSigning
+          if (ggSigningReady) {
+              android.buildTypes.getByName("release").signingConfig = ggReleaseSigning
+              logger.lifecycle("GazdaGrow release signing configuration enabled.")
+          } else {
+              logger.lifecycle("GazdaGrow release signing skipped: release credentials are unavailable for this task.")
+          }
           GRADLE
           printf '\napply from: "release-signing.gradle"\n' >> android/app/build.gradle
           echo "Unique GazdaGrow release signing configuration installed."
