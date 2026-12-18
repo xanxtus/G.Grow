@@ -73,6 +73,7 @@ export default function Home() {
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterConsent, setNewsletterConsent] = useState(false);
   const [newsletterNotice, setNewsletterNotice] = useState("");
+  const [newsletterSubmitting, setNewsletterSubmitting] = useState(false);
 
   useEffect(() => {
     try {
@@ -158,7 +159,7 @@ export default function Home() {
   return <main className="mobile-app">
     <header className="app-header">
       <button className="plain-icon" aria-label="Menü" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
-      <button className="app-brand" onClick={() => go("home")}><span className="brand-emblem"><Wheat size={25}/></span><span><b>Gazda<span>Grow</span></b><small>Gondolkodunk a jövőben.</small></span></button>
+      <button className="app-brand" onClick={() => go("home")}><span className="brand-emblem"><img src="/icon.svg" alt="" /></span><span><b>Gazda<span>Grow</span></b><small>Gondolkodunk a jövőben.</small></span></button>
       <button className="plain-icon notification" aria-label="Értesítési beállítások" onClick={() => setNotificationSettingsOpen(value => !value)}><Bell/><i style={{ background: notificationPrefs.enabled ? "#6d8b3c" : "#c68c18" }}/></button>
     </header>
 
@@ -239,15 +240,15 @@ export default function Home() {
       <div className="newsletter-art"><img src="/newsletter-emblem.webp" alt="GazdaGrow – zöld levelek, aranyló nap és szántóföld motívum"/></div>
       <div className="newsletter-card">
         <h2>Ne maradjon le a lehetőségekről!</h2>
-        <p>Adja meg e-mail-címét, majd a hozzájárulás elfogadása után folytassa a feliratkozást a GazdaGrow weboldalán.</p>
-        <form className="newsletter-form" onSubmit={(event)=>{event.preventDefault(); if(!newsletterConsent) return; setNewsletterNotice("A feliratkozás befejezéséhez megnyitjuk a GazdaGrow hivatalos feliratkozási oldalát. A feliratkozás csak ott, a megerősítés után válik aktívvá."); window.open("https://gazdagrow.hu/2027-es-szakmai-egyuttmukodes-elojelentkezes/#reg","_blank","noopener,noreferrer");}}>
+        <p>Adja meg e-mail-címét, és a hozzájárulás után közvetlenül az alkalmazásból indíthatja el a feliratkozást. A megadott címet a hírlevélrendszer csak a megerősítés után aktiválja.</p>
+        <form className="newsletter-form" onSubmit={async (event)=>{event.preventDefault(); if(!newsletterConsent || newsletterSubmitting) return; setNewsletterSubmitting(true); setNewsletterNotice(""); try { const endpoint = process.env.NEXT_PUBLIC_NEWSLETTER_API_URL; if(!endpoint) throw new Error("A hírlevélküldő rendszer még nincs összekapcsolva. Kérjük, próbálja meg később."); const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: newsletterEmail.trim(), consent: true, source: "gazdagrow-android-app" }) }); const result = await response.json().catch(()=>({})); if(!response.ok || result?.ok === false) throw new Error(result?.message || "A feliratkozást most nem sikerült elindítani. Kérjük, próbálja újra később."); setNewsletterNotice("Elküldtük a megerősítő e-mailt. Kérjük, nyissa meg a levelünket, és erősítse meg a feliratkozást."); setNewsletterEmail(""); setNewsletterConsent(false); } catch(error) { setNewsletterNotice(error instanceof Error ? error.message : "Váratlan hiba történt. Kérjük, próbálja újra később."); } finally { setNewsletterSubmitting(false); }}}>
           <label htmlFor="newsletter-email">E-mail-cím</label>
-          <input id="newsletter-email" type="email" autoComplete="email" placeholder="pelda@email.hu" value={newsletterEmail} onChange={event=>setNewsletterEmail(event.target.value)} required/>
-          <label className="newsletter-consent"><input type="checkbox" checked={newsletterConsent} onChange={event=>setNewsletterConsent(event.target.checked)} required/><span>Elolvastam és elfogadom az <a href="https://gazdagrow.hu/adatkezelesi-szabalyzat/" target="_blank" rel="noreferrer">adatkezelési tájékoztatót</a>, és hozzájárulok ahhoz, hogy a GazdaGrow hírlevelet küldjön a megadott e-mail-címemre.</span></label>
-          <button className="gold-cta newsletter-submit" type="submit" disabled={!newsletterEmail || !newsletterConsent}>Tovább a feliratkozáshoz <ArrowRight size={19}/></button>
+          <input id="newsletter-email" type="email" autoComplete="email" placeholder="pelda@email.hu" value={newsletterEmail} onChange={event=>setNewsletterEmail(event.target.value)} required disabled={newsletterSubmitting}/>
+          <label className="newsletter-consent"><input type="checkbox" checked={newsletterConsent} onChange={event=>setNewsletterConsent(event.target.checked)} required disabled={newsletterSubmitting}/><span>Elolvastam és elfogadom az <a href="https://gazdagrow.hu/adatkezelesi-szabalyzat/" target="_blank" rel="noreferrer">adatkezelési tájékoztatót</a>, és kifejezetten hozzájárulok ahhoz, hogy a GazdaGrow hírlevelet küldjön a megadott e-mail-címemre.</span></label>
+          <button className="gold-cta newsletter-submit" type="submit" disabled={!newsletterEmail || !newsletterConsent || newsletterSubmitting}>{newsletterSubmitting ? "Feliratkozás küldése…" : "Feliratkozom"} <ArrowRight size={19}/></button>
         </form>
         {newsletterNotice && <p className="newsletter-notice" role="status">{newsletterNotice}</p>}
-        <p className="newsletter-privacy">A hírlevél-feliratkozás önkéntes, és különáll a telefonos push értesítésektől.</p>
+        <div className="newsletter-steps" aria-label="A feliratkozás lépései"><span><b>1</b>E-mail megadása</span><span><b>2</b>Hozzájárulás</span><span><b>3</b>Megerősítő e-mail</span></div><p className="newsletter-privacy">A feliratkozás önkéntes. A cím csak a megerősítő e-mailben található hivatkozás megnyitása után válik aktívvá. A hírlevélről bármikor leiratkozhat.</p>
       </div>
     </section>}
 
@@ -263,7 +264,7 @@ export default function Home() {
     <nav className="bottom-nav">
       <button className={screen==="home"?"nav-item active":"nav-item"} onClick={()=>go("home")}><HomeIcon/><span>Kezdőlap</span></button>
       <button className={screen==="funding"?"nav-item active":"nav-item"} onClick={()=>go("funding")}><Newspaper/><span>Pályázatok</span></button>
-      <button className={screen==="news"?"nav-item active":"nav-item"} onClick={()=>go("news")}><Mail/><span>Hírek</span></button>
+      <button className={screen==="news"?"nav-item active":"nav-item"} onClick={()=>go("news")}><Newspaper/><span>Hírek</span></button>
       <button className={screen==="deadlines"?"nav-item active":"nav-item"} onClick={()=>go("deadlines")}><CalendarDays/><span>Határidők</span></button>
       <button className={screen==="newsletter"?"nav-item active":"nav-item"} onClick={()=>go("newsletter")}><Mail/><span>Hírlevél</span></button>
     </nav>
