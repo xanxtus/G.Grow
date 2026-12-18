@@ -64,39 +64,35 @@ jobs:
           print("Firebase Android configuration decoded and validated.")
           PY
 
-      - name: Verify standard Android Maven repositories
+      - name: Remove unstable third-party Maven mirrors
         run: |
           set -euo pipefail
-          # Capacitor's generated Android project uses Google's Maven repository
-          # and Maven Central. Do not inject third-party mirrors ahead of them:
-          # Gradle may keep resolving a module from the first repository that
-          # supplies its metadata, even if that mirror later returns HTTP 5xx.
+          # Capacitor generates its own Gradle repository configuration.
+          # Do not assume repositories live specifically in settings.gradle:
+          # their location varies by Capacitor/Gradle project template.
           python3 - <<'PY'
           from pathlib import Path
           import re
 
-          for path in (Path("android/build.gradle"), Path("android/settings.gradle")):
-              if not path.exists():
-                  continue
-              source = path.read_text()
-              if "maven.aliyun.com" in source:
-                  source = re.sub(
-                      r"^.*maven\.aliyun\.com[^\n]*\n",
-                      "",
-                      source,
-                      flags=re.MULTILINE,
-                  )
-                  path.write_text(source)
-                  print(f"Removed unstable Aliyun mirror from {path}.")
-              else:
-                  print(f"No third-party Aliyun mirror configured in {path}.")
+          gradle_files = list(Path("android").rglob("*.gradle")) + list(Path("android").rglob("*.gradle.kts"))
+          if not gradle_files:
+              raise SystemExit("No generated Gradle configuration files were found.")
 
-          settings = Path("android/settings.gradle")
-          if settings.exists():
-              source = settings.read_text()
-              if "google()" not in source or "mavenCentral()" not in source:
-                  raise SystemExit("Generated Android settings must include google() and mavenCentral().")
-              print("Google Maven and Maven Central repositories are configured.")
+          removed = 0
+          for path in gradle_files:
+              source = path.read_text()
+              cleaned, count = re.subn(
+                  r"^.*maven\\.aliyun\\.com[^\\n]*\\n?",
+                  "",
+                  source,
+                  flags=re.MULTILINE,
+              )
+              if count:
+                  path.write_text(cleaned)
+                  removed += count
+                  print(f"Removed {count} unstable Aliyun mirror entry/entries from {path}.")
+
+          print(f"Checked {len(gradle_files)} Gradle configuration files; removed {removed} unstable mirror entry/entries.")
           PY
 
       - name: Sync Capacitor
