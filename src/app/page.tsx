@@ -73,6 +73,7 @@ export default function Home() {
   const [newsletterConsent, setNewsletterConsent] = useState(false);
   const [newsletterNotice, setNewsletterNotice] = useState("");
   const [newsletterSubmitting, setNewsletterSubmitting] = useState(false);
+  const [newsletterPromoHidden, setNewsletterPromoHidden] = useState(false);
 
   useEffect(() => {
     try {
@@ -185,7 +186,7 @@ export default function Home() {
         <button onClick={()=>go("contact")}><UserRound/><b>Szakmai segítség</b><small>Munkatársaink, elérhetőségek</small></button>
       </div>
       <div className="welcome-note"><Leaf size={18}/><span>Hiteles szakmai tájékoztatás<br/><b>mezőgazdasági szereplőknek</b></span></div>
-      <button className="newsletter-teaser" onClick={()=>go("newsletter")}><span className="newsletter-teaser-icon"><Mail size={21}/></span><span><b>Iratkozzon fel hírlevelünkre!</b><small>Értesüljön elsőként az új pályázatokról és agrárhírekről.</small></span><ArrowRight size={19}/></button>
+      {!newsletterPromoHidden && <button className="newsletter-teaser" onClick={()=>go("newsletter")}><span className="newsletter-teaser-icon"><Mail size={21}/></span><span><b>Iratkozzon fel hírlevelünkre!</b><small>Értesüljön elsőként az új pályázatokról és agrárhírekről.</small></span><ArrowRight size={19}/></button>}
     </section>}
 
     {screen === "funding" && <section className="screen">
@@ -238,7 +239,7 @@ export default function Home() {
       <div className="newsletter-card">
         <h2>Ne maradjon le a lehetőségekről!</h2>
         <p>Adja meg e-mail-címét, és a hozzájárulás után közvetlenül az alkalmazásból indíthatja el a feliratkozást. A megadott címet a hírlevélrendszer csak a megerősítés után aktiválja.</p>
-        <form className="newsletter-form" onSubmit={async (event)=>{event.preventDefault(); if(!newsletterConsent || newsletterSubmitting) return; setNewsletterSubmitting(true); setNewsletterNotice(""); try { const endpoint = process.env.NEXT_PUBLIC_NEWSLETTER_API_URL; if(!endpoint) throw new Error("A hírlevélküldő rendszer még nincs összekapcsolva. Kérjük, próbálja meg később."); const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: newsletterEmail.trim(), consent: true, source: "gazdagrow-android-app" }) }); const result = await response.json().catch(()=>({})); if(!response.ok || result?.ok === false) throw new Error(result?.message || "A feliratkozást most nem sikerült elindítani. Kérjük, próbálja újra később."); setNewsletterNotice("Elküldtük a megerősítő e-mailt. Kérjük, nyissa meg a levelünket, és erősítse meg a feliratkozást."); setNewsletterEmail(""); setNewsletterConsent(false); } catch(error) { setNewsletterNotice(error instanceof Error ? error.message : "Váratlan hiba történt. Kérjük, próbálja újra később."); } finally { setNewsletterSubmitting(false); }}}>
+        <form className="newsletter-form" onSubmit={async (event)=>{event.preventDefault(); if(!newsletterConsent || newsletterSubmitting) return; setNewsletterSubmitting(true); setNewsletterNotice(""); try { const endpoint = process.env.NEXT_PUBLIC_NEWSLETTER_API_URL; if(!endpoint) throw new Error("A hírlevélküldő rendszer még nincs összekapcsolva. Kérjük, próbálja meg később."); const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: newsletterEmail.trim(), consent: true, source: "gazdagrow-android-app" }) }); const result = await response.json().catch(()=>({})); if(!response.ok || result?.ok === false) throw new Error(result?.message || "A feliratkozást most nem sikerült elindítani. Kérjük, próbálja újra később."); setNewsletterNotice("Elküldtük a megerősítő e-mailt. Kérjük, nyissa meg a levelünket, és erősítse meg a feliratkozást."); setNewsletterPromoHidden(true); try { localStorage.setItem("gazdagrow-newsletter-requested", "true"); } catch {} setNewsletterEmail(""); setNewsletterConsent(false); } catch(error) { setNewsletterNotice(error instanceof Error ? error.message : "Váratlan hiba történt. Kérjük, próbálja újra később."); } finally { setNewsletterSubmitting(false); }}}>
           <label htmlFor="newsletter-email">E-mail-cím</label>
           <input id="newsletter-email" type="email" autoComplete="email" placeholder="pelda@email.hu" value={newsletterEmail} onChange={event=>setNewsletterEmail(event.target.value)} required disabled={newsletterSubmitting}/>
           <label className="newsletter-consent"><input type="checkbox" checked={newsletterConsent} onChange={event=>setNewsletterConsent(event.target.checked)} required disabled={newsletterSubmitting}/><span>Elolvastam és elfogadom az <a href="https://gazdagrow.hu/adatkezelesi-szabalyzat/" target="_blank" rel="noreferrer">adatkezelési tájékoztatót</a>, és kifejezetten hozzájárulok ahhoz, hogy a GazdaGrow hírlevelet küldjön a megadott e-mail-címemre.</span></label>
