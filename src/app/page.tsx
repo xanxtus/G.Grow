@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, Home as HomeIcon, Newspaper, CalendarDays, UserRound, Search, Filter, ChevronRight, ArrowRight, Tractor, Leaf, HandCoins, Wheat, Mail, Phone, Bookmark, Clock3 } from "lucide-react";
+import { Bell, Home as HomeIcon, Newspaper, CalendarDays, UserRound, Search, Filter, ChevronRight, ArrowRight, Tractor, Leaf, HandCoins, Wheat, Mail, Phone, Bookmark, Clock3, X } from "lucide-react";
 import { addGazdaGrowNotificationListener, syncGazdaGrowPush, type NotificationPreferences } from "../lib/push-notifications";
 
 type Screen = "home" | "funding" | "news" | "deadlines" | "contact" | "newsletter";
