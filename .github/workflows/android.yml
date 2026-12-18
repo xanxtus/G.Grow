@@ -82,7 +82,7 @@ jobs:
           for path in gradle_files:
               source = path.read_text()
               cleaned, count = re.subn(
-                  r"^.*maven\\.aliyun\\.com[^\\n]*\\n?",
+                  r"^.*maven\.aliyun\.com[^\n]*\n?",
                   "",
                   source,
                   flags=re.MULTILINE,
