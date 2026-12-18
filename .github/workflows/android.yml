@@ -143,7 +143,7 @@ jobs:
           set -euo pipefail
           ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
           export ANDROID_KEY_PASSWORD
-          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS; do
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD; do
             if [ -z "${!name:-}" ]; then
               echo "::error::Missing GitHub Actions secret: $name"
               exit 1
@@ -156,10 +156,22 @@ jobs:
             echo "::error::The decoded keystore file is empty."
             exit 1
           fi
-          echo "Keystore file decoded; checking password and alias (secret values will not be printed)."
+          echo "Keystore file decoded; validating signing credentials."
+
+          # If the alias secret is not exposed to this workflow run, discover the
+          # private-key alias from the keystore itself and persist it for later steps.
+          if [ -z "${ANDROID_KEY_ALIAS:-}" ]; then
+            echo "ANDROID_KEY_ALIAS was not passed to this run; detecting the private-key alias from the keystore."
+            ANDROID_KEY_ALIAS="$(keytool -list -keystore "$KEYSTORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>/dev/null | awk -F, '/PrivateKeyEntry/ {print $1; exit}')"
+          fi
+          if [ -z "${ANDROID_KEY_ALIAS:-}" ]; then
+            echo "::error::Could not detect a PrivateKeyEntry alias in the keystore."
+            exit 1
+          fi
+          echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
 
           if ! keytool -list -keystore "$KEYSTORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS"; then
-            echo "::error::Keystore validation failed. Check that ANDROID_KEYSTORE_BASE64 contains the correct .jks file, ANDROID_KEYSTORE_PASSWORD is its store password, and ANDROID_KEY_ALIAS matches the alias inside it."
+            echo "::error::Keystore validation failed. Check the keystore password and detected/configured alias."
             exit 1
           fi
 
@@ -188,7 +200,6 @@ jobs:
       - name: Build signed release APK
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         working-directory: android
         run: |
