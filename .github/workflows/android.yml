@@ -7,6 +7,7 @@ on:
       - main
       - feature/gazdagrow-pwa-foundation
       - feature/google-play-release-build
+      - fix/android-bottom-nav-spacing
 
 jobs:
   build-android:
