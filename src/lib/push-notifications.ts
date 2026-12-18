@@ -50,7 +50,7 @@ export async function syncGazdaGrowPush(
     if (preferences[key]) await FirebaseMessaging.subscribeToTopic({ topic });
     else await FirebaseMessaging.unsubscribeFromTopic({ topic });
   }
-  onStatus("Az értesítések beállításai szinkronizálva vannak a Firebase rendszerével.");
+  onStatus("");
 }
 
 export async function addGazdaGrowNotificationListener(
