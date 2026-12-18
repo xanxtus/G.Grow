@@ -7,6 +7,7 @@ on:
       - main
       - feature/gazdagrow-pwa-foundation
       - feature/google-play-release-build
+      - feature/newsletter-signup-page
 
 jobs:
   build-android:

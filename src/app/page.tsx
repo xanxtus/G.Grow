@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Bell, Menu, Home as HomeIcon, Newspaper, CalendarDays, UserRound, Search, Filter, ChevronRight, ArrowRight, Tractor, Leaf, HandCoins, Wheat, Mail, Phone, Bookmark, Clock3, X } from "lucide-react";
 import { addGazdaGrowNotificationListener, syncGazdaGrowPush, type NotificationPreferences } from "../lib/push-notifications";
 
-type Screen = "home" | "funding" | "news" | "deadlines" | "contact";
+type Screen = "home" | "funding" | "news" | "deadlines" | "contact" | "newsletter";
 const opportunities = [
   { title: "Mezőgazdasági beruházások támogatása", desc: "Eszközbeszerzés, gépfejlesztés és telephelyfejlesztés.", tag: "Aktuális", date: "Tájékoztató jellegű" },
   { title: "Energiahatékonysági fejlesztések gazdaságoknak", desc: "Megújuló energia, korszerűsítés és energiaköltség-csökkentés.", tag: "Hamarosan", date: "Figyelje a hivatalos felhívást" },
@@ -70,6 +70,9 @@ export default function Home() {
   const [pushBusy, setPushBusy] = useState(false);
   const [notificationSettingsOpen, setNotificationSettingsOpen] = useState(false);
   const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences>({ enabled: false, news: true, funding: true, deadlines: true });
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [newsletterConsent, setNewsletterConsent] = useState(false);
+  const [newsletterNotice, setNewsletterNotice] = useState("");
 
   useEffect(() => {
     try {
@@ -171,7 +174,7 @@ export default function Home() {
 
     {pushStatus && <div role="status" style={{ margin: "8px 16px", padding: "10px 12px", borderRadius: 10, background: "#f4edda", color: "#46512d", fontSize: 12 }}>{pushStatus}</div>}
 
-    {menuOpen && <div className="drawer">{([["home","Kezdőlap"],["funding","Pályázatok"],["news","Agrárhírek"],["deadlines","Határidők"],["contact","Kapcsolat"]] as [Screen,string][]).map(([id,label])=><button key={id} onClick={()=>go(id)}>{label}<ChevronRight size={17}/></button>)}</div>}
+    {menuOpen && <div className="drawer">{([["home","Kezdőlap"],["funding","Pályázatok"],["news","Agrárhírek"],["deadlines","Határidők"],["newsletter","Hírlevél"],["contact","Kapcsolat"]] as [Screen,string][]).map(([id,label])=><button key={id} onClick={()=>go(id)}>{label}<ChevronRight size={17}/></button>)}</div>}
 
     {screen === "home" && <section className="screen home-screen">
       <div className="hero-copy"><span className="eyebrow">GAZDÁLKODÓKNAK, A JÖVŐÉRT</span><h1>A fejlődés lehetősége <em>itt kezdődik.</em></h1><p>Naprakész pályázati információk, mezőgazdasági hírek és fontos határidők.</p></div>
@@ -184,6 +187,7 @@ export default function Home() {
         <button onClick={()=>go("contact")}><UserRound/><b>Szakmai segítség</b><small>Munkatársaink, elérhetőségek</small></button>
       </div>
       <div className="welcome-note"><Leaf size={18}/><span>Hiteles szakmai tájékoztatás<br/><b>mezőgazdasági szereplőknek</b></span></div>
+      <button className="newsletter-teaser" onClick={()=>go("newsletter")}><span className="newsletter-teaser-icon"><Mail size={21}/></span><span><b>Iratkozzon fel hírlevelünkre!</b><small>Értesüljön elsőként az új pályázatokról és agrárhírekről.</small></span><ArrowRight size={19}/></button>
     </section>}
 
     {screen === "funding" && <section className="screen">
@@ -224,6 +228,25 @@ export default function Home() {
       <a className="detail-link" href="https://gazdagrow.hu/mezogazdasagi-palyazatok-es-palyazatiras/" target="_blank" rel="noreferrer">Összes pályázati információ a GazdaGrow oldalán <ArrowRight size={16}/></a>
     </section>}
 
+    {screen === "newsletter" && <section className="screen newsletter-screen">
+      <span className="eyebrow">MARADJON NAPRAKÉSZ</span>
+      <h1 className="page-title">GazdaGrow <em>hírlevél</em></h1>
+      <p className="intro">A legfontosabb agrárhírek, pályázati lehetőségek és határidők közvetlenül az e-mail-fiókjába.</p>
+      <div className="newsletter-art"><img src="/newsletter-emblem.webp" alt="GazdaGrow – zöld levelek, aranyló nap és szántóföld motívum"/></div>
+      <div className="newsletter-card">
+        <h2>Ne maradjon le a lehetőségekről!</h2>
+        <p>Adja meg e-mail-címét, majd a hozzájárulás elfogadása után folytassa a feliratkozást a GazdaGrow weboldalán.</p>
+        <form className="newsletter-form" onSubmit={(event)=>{event.preventDefault(); if(!newsletterConsent) return; setNewsletterNotice("A feliratkozás befejezéséhez megnyitjuk a GazdaGrow hivatalos feliratkozási oldalát. A feliratkozás csak ott, a megerősítés után válik aktívvá."); window.open("https://gazdagrow.hu/2027-es-szakmai-egyuttmukodes-elojelentkezes/#reg","_blank","noopener,noreferrer");}}>
+          <label htmlFor="newsletter-email">E-mail-cím</label>
+          <input id="newsletter-email" type="email" autoComplete="email" placeholder="pelda@email.hu" value={newsletterEmail} onChange={event=>setNewsletterEmail(event.target.value)} required/>
+          <label className="newsletter-consent"><input type="checkbox" checked={newsletterConsent} onChange={event=>setNewsletterConsent(event.target.checked)} required/><span>Elolvastam és elfogadom az <a href="https://gazdagrow.hu/adatkezelesi-szabalyzat/" target="_blank" rel="noreferrer">adatkezelési tájékoztatót</a>, és hozzájárulok ahhoz, hogy a GazdaGrow hírlevelet küldjön a megadott e-mail-címemre.</span></label>
+          <button className="gold-cta newsletter-submit" type="submit" disabled={!newsletterEmail || !newsletterConsent}>Tovább a feliratkozáshoz <ArrowRight size={19}/></button>
+        </form>
+        {newsletterNotice && <p className="newsletter-notice" role="status">{newsletterNotice}</p>}
+        <p className="newsletter-privacy">A hírlevél-feliratkozás önkéntes, és különáll a telefonos push értesítésektől.</p>
+      </div>
+    </section>}
+
     {screen === "contact" && <section className="screen">
       <span className="eyebrow">KAPCSOLAT</span><h1 className="page-title">Munkatársaink</h1>
       <p className="intro">Keresse közvetlenül a GazdaGrow megfelelő szakemberét.</p>
@@ -238,6 +261,7 @@ export default function Home() {
       <button className={screen==="funding"?"nav-item active":"nav-item"} onClick={()=>go("funding")}><Newspaper/><span>Pályázatok</span></button>
       <button className={screen==="news"?"nav-item active":"nav-item"} onClick={()=>go("news")}><Mail/><span>Hírek</span></button>
       <button className={screen==="deadlines"?"nav-item active":"nav-item"} onClick={()=>go("deadlines")}><CalendarDays/><span>Határidők</span></button>
+      <button className={screen==="newsletter"?"nav-item active":"nav-item"} onClick={()=>go("newsletter")}><Mail/><span>Hírlevél</span></button>
     </nav>
   </main>;
 }
