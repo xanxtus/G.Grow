@@ -17,8 +17,8 @@ function extractLiveDeadlines(post: any): LiveDeadline[] {
   const text = raw.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#8211;/g, "–").replace(/&#8217;/g, "’").replace(/\s+/g, " ");
   const matches: { year:number; month:number; day:number; index:number }[] = [];
   const patterns = [
-    /(20\d{2})\\.\s*(\d{1,2})\\.\s*(\d{1,2})\\.?/g,
-    /(20\d{2})\\.\s*(január|február|március|április|május|június|július|augusztus|szeptember|október|november|december)\s+(\d{1,2})\\.?/gi
+    /(20\d{2})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?/g,
+    /(20\d{2})\.\s*(január|február|március|április|május|június|július|augusztus|szeptember|október|november|december)\s+(\d{1,2})\.?/gi
   ];
   for (const re of patterns) {
     for (const m of text.matchAll(re)) {
