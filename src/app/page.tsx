@@ -232,7 +232,7 @@ export default function Home() {
       <span className="eyebrow">MARADJON NAPRAKÉSZ</span>
       <h1 className="page-title">GazdaGrow <em>hírlevél</em></h1>
       <p className="intro">A legfontosabb agrárhírek, pályázati lehetőségek és határidők közvetlenül az e-mail-fiókjába.</p>
-      <div className="newsletter-art"><img src="/gazdagrow-newsletter.svg" alt="GazdaGrow – zöld levelek, aranyló nap és szántóföld motívum"/></div>
+      <div className="newsletter-art"><img src="/newsletter-emblem.webp" alt="GazdaGrow – zöld levelek, aranyló nap és szántóföld motívum"/></div>
       <div className="newsletter-card">
         <h2>Ne maradjon le a lehetőségekről!</h2>
         <p>Adja meg e-mail-címét, majd a hozzájárulás elfogadása után folytassa a feliratkozást a GazdaGrow weboldalán.</p>
@@ -261,6 +261,7 @@ export default function Home() {
       <button className={screen==="funding"?"nav-item active":"nav-item"} onClick={()=>go("funding")}><Newspaper/><span>Pályázatok</span></button>
       <button className={screen==="news"?"nav-item active":"nav-item"} onClick={()=>go("news")}><Mail/><span>Hírek</span></button>
       <button className={screen==="deadlines"?"nav-item active":"nav-item"} onClick={()=>go("deadlines")}><CalendarDays/><span>Határidők</span></button>
+      <button className={screen==="newsletter"?"nav-item active":"nav-item"} onClick={()=>go("newsletter")}><Mail/><span>Hírlevél</span></button>
     </nav>
   </main>;
 }
