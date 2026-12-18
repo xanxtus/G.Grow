@@ -176,7 +176,7 @@ export default function Home() {
 
     {screen === "home" && <section className="screen home-screen">
       <div className="hero-copy"><span className="eyebrow">GAZDÁLKODÓKNAK, A JÖVŐÉRT</span><h1>A fejlődés lehetősége <em>itt kezdődik.</em></h1><p>Naprakész pályázati információk, mezőgazdasági hírek és fontos határidők.</p></div>
-      <div className="landscape"><div className="sun"/><div className="hill hill-one"/><div className="hill hill-two"/><div className="hill hill-three"/></div>
+      <div className="landscape"><img src="https://images.unsplash.com/photo-1706862609885-7771b001daa2?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=80&w=1400" alt="Traktor dolgozik a mezőn naplementében" loading="eager"/></div>
       <button className="gold-cta" onClick={()=>go("funding")}>Aktuális pályázatok <ArrowRight size={20}/></button>
       <div className="quick-grid">
         <button onClick={()=>go("funding")}><HandCoins/><b>Pályázatok</b><small>Támogatások, lehetőségek</small></button>
